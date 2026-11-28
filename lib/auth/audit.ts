@@ -32,3 +32,32 @@ export function writeAudit(input: AuditInput, client?: PoolClient) {
 
   return client ? client.query(sql, params) : query(sql, params);
 }
+
+export async function countAudit(
+  input: {
+    action: string;
+    minutes: number;
+    ip?: string | null;
+    userId?: string | null;
+  },
+  client?: PoolClient,
+) {
+  const sql = `
+    SELECT count(*)::int AS total
+    FROM audit_logs
+    WHERE action = $1
+      AND created_at > now() - ($2 || ' minutes')::interval
+      AND ($3::inet IS NULL OR ip = $3)
+      AND ($4::uuid IS NULL OR user_id = $4)
+  `;
+  const params = [
+    input.action,
+    input.minutes,
+    input.ip ?? null,
+    input.userId ?? null,
+  ];
+  const result = client
+    ? await client.query<{ total: number }>(sql, params)
+    : await query<{ total: number }>(sql, params);
+  return result.rows[0].total;
+}

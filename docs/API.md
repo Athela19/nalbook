@@ -93,6 +93,8 @@ Aturan pesan:
 | 201 | `CREATED` | Data dibuat |
 | 204 | `NO_CONTENT` | Berhasil tanpa isi |
 | 400 | `VALIDATION_ERROR` | Input tidak valid |
+| 400 | `INVALID_RESET_CODE` | Kode verifikasi salah atau sudah kedaluwarsa |
+| 400 | `PASSWORD_REUSED` | Kata sandi baru sama dengan kata sandi lama |
 | 401 | `UNAUTHENTICATED` | Belum login atau sesi berakhir |
 | 403 | `FORBIDDEN` | Tidak punya izin atau di luar scope |
 | 404 | `NOT_FOUND` | Data tidak ditemukan |
@@ -152,6 +154,37 @@ Perilaku:
 | POST | `/api/v1/auth/refresh` | Rotasi refresh token (hanya jika token belum dipakai dan masih valid); mengembalikan pasangan token baru |
 | GET | `/api/v1/auth/me` | Profil dan permission user berdasarkan access token |
 | POST | `/api/v1/auth/logout` | Cabut sesi (revoke session dan clear cookie) |
+| POST | `/api/v1/auth/password/forgot` | Kirim OTP reset kata sandi ke email |
+| POST | `/api/v1/auth/password/reset` | Verifikasi OTP dan simpan kata sandi baru |
+
+#### Reset kata sandi
+
+Permintaan kode:
+
+```json
+{ "email": "nama@email.com" }
+```
+
+Respons `200` selalu generik agar keberadaan akun tidak terbaca:
+
+```json
+{
+  "data": { "message": "Jika email terdaftar, kode verifikasi telah dikirim." },
+  "meta": { "request_id": "uuid" }
+}
+```
+
+Reset:
+
+```json
+{
+  "email": "nama@email.com",
+  "code": "123456",
+  "password": "kata-sandi-baru"
+}
+```
+
+OTP 6 digit berlaku 10 menit, maksimal 5 percobaan, dan seluruh sesi dicabut setelah reset berhasil. Detail ada di `docs/feat/PasswordReset.md`.
 
 ### 7.2 Klien dan perusahaan
 

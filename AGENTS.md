@@ -69,6 +69,7 @@ nalbook adalah platform internal kantor konsultan pajak untuk mengelola klien, p
 13. **Baca dokumentasi Next.js lokal** di `node_modules/next/dist/docs/` sebelum memakai API framework yang belum familiar.
 14. **Hapus kode mati dan import yang tidak terpakai** sebelum menyelesaikan pekerjaan.
 15. **Jalankan** `npm run lint` **dan** `npm run build` sebelum menyatakan pekerjaan selesai.
+16. **Jangan pernah menambahkan tabel database yang tidak perlu.** Utamakan menggunakan tabel yang sudah ada. Jika mutlak perlu menambahkan tabel baru, wajib bertanya dan konfirmasi terlebih dahulu.
 
 ## 5. Aturan bahasa
 

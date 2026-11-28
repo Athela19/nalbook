@@ -1,7 +1,7 @@
 import "server-only";
 import type { PoolClient } from "pg";
 import { getClient, query } from "@/lib/db";
-import { writeAudit } from "@/lib/auth/audit";
+import { countAudit, writeAudit } from "@/lib/auth/audit";
 import { AuthError } from "@/lib/auth/errors";
 import { verifyPassword } from "@/lib/auth/password";
 import {
@@ -123,17 +123,12 @@ async function createSession(
 
 async function tooManyFailures(ip?: string | null) {
   if (!ip) return false;
-  const result = await query<{ total: number }>(
-    `
-      SELECT count(*)::int AS total
-      FROM audit_logs
-      WHERE action = 'login_failed'
-        AND ip = $1
-        AND created_at > now() - ($2 || ' minutes')::interval
-    `,
-    [ip, IP_WINDOW_MINUTES],
-  );
-  return result.rows[0].total >= IP_MAX_FAILURES;
+  const total = await countAudit({
+    action: "login_failed",
+    ip,
+    minutes: IP_WINDOW_MINUTES,
+  });
+  return total >= IP_MAX_FAILURES;
 }
 
 export async function login(input: {
@@ -540,9 +535,8 @@ export async function logout(input: {
   }
 }
 
-export async function revokeUserSessions(userId: string) {
-  await query(
-    "UPDATE sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL",
-    [userId],
-  );
+export function revokeUserSessions(userId: string, client?: PoolClient) {
+  const sql =
+    "UPDATE sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL";
+  return client ? client.query(sql, [userId]) : query(sql, [userId]);
 }

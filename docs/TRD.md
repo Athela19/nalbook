@@ -22,6 +22,7 @@ Ruang lingkup: aplikasi internal kantor konsultan pajak, banyak klien dan perusa
 | ORM | Drizzle ORM | Tipe aman, SQL eksplisit, migrasi sederhana |
 | Validasi | Zod | Skema yang sama untuk form dan API |
 | Auth | PostgreSQL + SQL + HMAC-SHA256 | Kontrol sesi dan pencabutan akses |
+| Email | Nodemailer + SMTP | Tidak terikat vendor; kredensial di environment |
 | File | S3-compatible object storage | Dokumen tidak disimpan di filesystem aplikasi |
 | Async | Transactional outbox + worker | Proses eksternal tidak memblokir transaksi |
 | Logging | Structured JSON log + request ID | Penelusuran error dan audit operasional |
@@ -141,6 +142,7 @@ Aturan implementasi:
 - Pemisahan tugas (maker-checker) diterapkan pada approval: penyusun tidak boleh menyetujui pekerjaannya sendiri bila kebijakan aktif.
 - Sesi dapat dicabut; perubahan role berlaku pada permintaan berikutnya.
 - MFA diwajibkan untuk role dengan akses approval dan administrasi.
+- Reset kata sandi memakai OTP 6 digit yang dikirim ke email, disimpan sebagai hash, dan mencabut seluruh sesi setelah berhasil.
 
 ## 7. Data dan transaksi
 
@@ -217,6 +219,7 @@ Aturan:
 | Dokumen | Object storage privat, signed URL, antivirus scan |
 | Rahasia | Environment/secret manager, tidak pernah di repo |
 | Integrasi | Kredensial terenkripsi, rotasi berkala |
+| Email | SMTP dengan TLS, kredensial di environment, OTP berumur pendek dan disimpan sebagai hash |
 | Audit | Log perubahan penting tanpa data sensitif berlebihan |
 | Backup | Harian, terenkripsi, uji restore berkala |
 | Transport | HTTPS wajib |
@@ -254,6 +257,7 @@ Aturan: setiap bug perpajakan yang diperbaiki wajib menambah test regresi.
 - Runtime Node.js; build Next.js standar; worker dijalankan sebagai proses terpisah.
 - Migrasi database dijalankan terkontrol sebelum aplikasi versi baru aktif.
 - Environment variable wajib divalidasi saat startup.
+- Fitur reset kata sandi membutuhkan `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, dan `EMAIL_FROM`.
 - Rollback aplikasi tidak boleh membutuhkan rollback data yang merusak audit trail.
 - Log dan metrik dikirim ke penyimpanan terpusat.
 

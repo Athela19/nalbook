@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { logoutAction } from "@/app/actions/logout";
 import { BrandLockup } from "@/components/brand/brand-lockup";
 import { SessionRefresher } from "@/components/auth/session-refresher";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { requireClientUser } from "@/lib/auth/current";
 
 export const instant = false;
@@ -23,25 +25,22 @@ export default async function PortalPage() {
             <p className="mt-1 text-sm text-zinc-600">Portal klien</p>
           </div>
           <form action={logoutAction}>
-            <button
-              type="submit"
-              className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-700 transition hover:bg-zinc-100"
-            >
+            <Button type="submit" variant="secondary" size="sm">
               Keluar
-            </button>
+            </Button>
           </form>
         </div>
       </header>
 
       <div className="mx-auto max-w-4xl px-4 py-8 sm:px-6">
-        <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
+        <Card className="p-6">
           <h1 className="text-xl font-semibold text-zinc-900">
             Selamat datang, {user.name}
           </h1>
           <p className="mt-2 text-sm text-zinc-600">
             Portal klien akan menampilkan laporan yang sudah disetujui dan dokumen yang dibagikan.
           </p>
-        </section>
+        </Card>
       </div>
     </main>
   );

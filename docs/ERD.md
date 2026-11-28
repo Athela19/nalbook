@@ -127,7 +127,7 @@ erDiagram
 | Tabel | Kolom utama | Constraint |
 | --- | --- | --- |
 | `organizations` | `id`, `name`, `code` | `UNIQUE(code)` |
-| `users` | `id`, `organization_id`, `name`, `email`, `password_hash`, `user_type`, `status`, `failed_login_attempts`, `locked_until`, `must_change_password`, `last_login_at` | `UNIQUE(organization_id, lower(email))`; `user_type IN ('internal','client')`; `status IN ('active','inactive','locked')` |
+| `users` | `id`, `organization_id`, `name`, `email`, `password_hash`, `user_type`, `status`, `failed_login_attempts`, `locked_until`, `must_change_password`, `last_login_at`, `reset_otp_hash`, `reset_otp_expires_at`, `reset_otp_attempts`, `reset_otp_requested_at` | `UNIQUE(organization_id, lower(email))`; `user_type IN ('internal','client')`; `status IN ('active','inactive','locked')`; `reset_otp_attempts >= 0` |
 | `roles` | `id`, `organization_id`, `code`, `name` | `UNIQUE(organization_id, code)` |
 | `permissions` | `id`, `code`, `description` | `UNIQUE(code)` |
 | `user_roles` | `user_id`, `role_id` | PK gabungan |
@@ -140,6 +140,7 @@ Catatan:
 
 - `client_users` menghubungkan akun portal ke klien. Akun portal tidak memiliki role internal.
 - `access_scope` menyimpan batas akses, misalnya daftar `company_id` atau `all`.
+- State OTP reset kata sandi disimpan di `users` (`reset_otp_hash`, `reset_otp_expires_at`, `reset_otp_attempts`, `reset_otp_requested_at`). Tidak ada tabel token reset terpisah.
 
 ### 3.2 Klien dan engagement
 

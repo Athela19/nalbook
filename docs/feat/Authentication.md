@@ -2,7 +2,7 @@
 
 Status: `in-progress`
 Modul PRD: Identity
-Terakhir diperbarui: 2026-11-27
+Terakhir diperbarui: 2026-11-28
 
 ## Tujuan
 
@@ -18,6 +18,7 @@ Menyediakan autentikasi aman untuk staf kantor konsultan dan klien portal, denga
 - Lockout akun setelah 5 percobaan gagal selama 15 menit.
 - Rate limit per IP: 20 kegagalan/15 menit.
 - Akun super admin awal dengan `must_change_password=true`.
+- Reset kata sandi lewat OTP email (detail di `docs/feat/PasswordReset.md`).
 - Audit log otomatis untuk setiap aksi autentikasi.
 
 **Tidak termasuk:**
@@ -25,7 +26,7 @@ Menyediakan autentikasi aman untuk staf kantor konsultan dan klien portal, denga
 - Registrasi publik.
 - Login pihak ketiga (SSO) pada MVP.
 - Billing atau onboarding mandiri.
-- Fitur ubah kata sandi (belum dibuat).
+- Fitur ubah kata sandi dari dalam aplikasi (belum dibuat).
 - MFA (masa depan).
 
 ## Aktor dan izin
@@ -97,6 +98,8 @@ Index: `refresh_tokens_session_idx`, `refresh_tokens_expiry_idx`.
 | GET | `/api/v1/auth/me` | Profil dan permission user berdasarkan access token |
 | POST | `/api/v1/auth/logout` | Cabut sesi (revoke session dan clear cookie) |
 
+Endpoint reset kata sandi dijelaskan di `docs/feat/PasswordReset.md`.
+
 ### Response Login (200)
 
 ```json
@@ -141,10 +144,10 @@ Menampilkan objek `AuthUser` dengan roles dan permissions.
 | Komponen | Teks Indonesia | Keterangan |
 | --- | --- | --- |
 | Form login | Masuk | Email dan kata sandi |
-| Tautan | Lupa kata sandi? | Menuju form reset (placeholder, belum diimplementasi) |
+| Tautan | Atur ulang kata sandi | Menuju form reset kata sandi |
 | Tombol | Keluar | Akhiri sesi |
-| Peringatan | Email atau kata sandi salah. | Pesan gagal yang tidak membocorkan keberadaan akun |
-| Alert lockout | Akun terkunci. Coba lagi dalam X menit. | Muncul setelah 5 gagal |
+| Peringatan | Email atau kata sandi salah. | Toast error di kanan bawah, tidak membocorkan keberadaan akun |
+| Alert lockout | Akun terkunci. Coba lagi dalam X menit. | Toast error setelah 5 gagal |
 
 ## Kriteria selesai
 
@@ -156,8 +159,9 @@ Menampilkan objek `AuthUser` dengan roles dan permissions.
 - [x] Semua percobaan login dicatat di audit log.
 - [x] Tidak ada pesan yang membocorkan keberadaan akun (error generik).
 - [x] Sesi dapat dicabut oleh admin.
+- [x] Reset kata sandi lewat OTP email tersedia (lihat `docs/feat/PasswordReset.md`).
 - [ ] MFA aktif untuk role yang diwajibkan (masa depan).
-- [ ] Fitur ubah kata sandi (belum dibuat).
+- [ ] Fitur ubah kata sandi dari dalam aplikasi (belum dibuat).
 
 ## Catatan teknis
 
@@ -170,6 +174,10 @@ Menampilkan objek `AuthUser` dengan roles dan permissions.
 - Setiap operasi tulis login, refresh, logout dalam satu transaksi database (`BEGIN ... COMMIT`).
 - Audit log digunakan untuk mencatat aksi autentikasi, ip, dan request ID.
 - Seed admin dibuat lewat migrasi SQL (`0005_seed_identity.sql`), bukan script terpisah.
+- Reset kata sandi memakai `lib/auth/password-reset.ts`; halaman dan endpoint REST memakai service yang sama.
+- Tampilan memakai komponen bersama `Card`, `Input`, `Button`, dan `Alert` di `components/`.
+- Pesan error, sukses, dan informasi ditampilkan sebagai toast di kanan bawah.
+- Sesi yang berakhir diarahkan ke `/masuk?expired=1` dan menampilkan toast informasi.
 
 ## Referensi
 

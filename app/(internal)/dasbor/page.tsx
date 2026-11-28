@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { logoutAction } from "@/app/actions/logout";
 import { BrandLockup } from "@/components/brand/brand-lockup";
 import { SessionRefresher } from "@/components/auth/session-refresher";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { requireInternalUser } from "@/lib/auth/current";
 
 export const instant = false;
@@ -34,18 +36,15 @@ export default async function DasborPage() {
             <p className="mt-1 text-sm text-zinc-600">Area internal</p>
           </div>
           <form action={logoutAction}>
-            <button
-              type="submit"
-              className="rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm font-medium text-zinc-700 transition hover:bg-zinc-100"
-            >
+            <Button type="submit" variant="secondary" size="sm">
               Keluar
-            </button>
+            </Button>
           </form>
         </div>
       </header>
 
       <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
-        <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-sm">
+        <Card className="p-6">
           <p className="text-sm text-zinc-500">Selamat datang, {user.name}</p>
           <p className="mt-1 text-sm text-zinc-600">{user.email}</p>
           <div className="mt-5 flex flex-wrap gap-2">
@@ -58,7 +57,7 @@ export default async function DasborPage() {
               </span>
             ))}
           </div>
-        </section>
+        </Card>
       </div>
     </main>
   );

@@ -54,6 +54,28 @@ const UserList = () => {
 - Empty: gunakan teks yang jelas dan ikon yang relevan, hindari "No data" yang ambigu.
 - Error: sertakan kode error (jika ada), pesan yang mudah dipahami, dan tombol "Retry" atau "Hubungi Dukungan".
 
+## Komponen dasar bersama
+
+Semua halaman memakai komponen yang sama agar tampilan konsisten.
+
+| Komponen | Path | Kegunaan |
+| --- | --- | --- |
+| `Card` | `components/ui/card.tsx` | Wadah konten dengan border, latar putih, dan bayangan |
+| `Input` | `components/form/input.tsx` | Label, input, hint, dan pesan error |
+| `Button` | `components/ui/button.tsx` | Aksi utama (`primary`) dan sekunder (`secondary`) |
+| `Alert` | `components/ui/alert.tsx` | Pesan error, sukses, informasi, dan toast kanan bawah |
+
+Aturan: jangan menulis ulang kelas Tailwind untuk card, input, tombol, atau alert di halaman. Tambahkan varian di komponen bila dibutuhkan.
+
+## Notifikasi (toast)
+
+Semua respons aksi UI (error, sukses, dan informasi) tampil sebagai toast di kanan bawah memakai `Alert` dari `components/ui/alert.tsx`.
+
+- Posisi tetap di kanan bawah, lebar maksimal 24rem, dan menumpuk ke atas bila ada beberapa pesan.
+- Durasi 6 detik dan dapat ditutup manual lewat tombol **Tutup notifikasi**.
+- Warna: error merah, sukses hijau, informasi biru.
+- Form memakai `noValidate` agar pesan validasi tampil konsisten sebagai toast dari server.
+
 ## Referensi
 
 - **Loading**: https://www.w3.org/TR/spinners/

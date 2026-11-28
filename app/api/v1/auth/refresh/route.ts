@@ -34,6 +34,6 @@ export async function POST(request: Request) {
 
 export async function GET(request: Request) {
   const response = await rotate(request);
-  const target = response.status === 200 ? "/dasbor" : "/masuk";
+  const target = response.status === 200 ? "/dasbor" : "/masuk?expired=1";
   return NextResponse.redirect(new URL(target, request.url));
 }

@@ -16,10 +16,10 @@ export function SessionRefresher() {
           credentials: "same-origin",
         });
         if (!response.ok) {
-          router.replace("/masuk");
+          router.replace("/masuk?expired=1");
         }
       } catch {
-        router.replace("/masuk");
+        router.replace("/masuk?expired=1");
       }
     }, REFRESH_INTERVAL);
 
