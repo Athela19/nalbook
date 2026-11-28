@@ -64,6 +64,9 @@ Semua halaman memakai komponen yang sama agar tampilan konsisten.
 | `Input` | `components/form/input.tsx` | Label, input, hint, dan pesan error |
 | `Button` | `components/ui/button.tsx` | Aksi utama (`primary`) dan sekunder (`secondary`) |
 | `Alert` | `components/ui/alert.tsx` | Pesan error, sukses, informasi, dan toast kanan bawah |
+| `AppShell` | `components/layout/appshel.tsx` | Kerangka aplikasi utama (AppShell) area internal |
+| `Navbar` | `components/layout/navbar.tsx` | Bilah navigasi atas (header) dengan profil dan aksi keluar |
+| `Sidebar` | `components/layout/sidebar.tsx` | Bilah navigasi samping kiri dengan menu modul nalbook |
 
 Aturan: jangan menulis ulang kelas Tailwind untuk card, input, tombol, atau alert di halaman. Tambahkan varian di komponen bila dibutuhkan.
 
@@ -72,7 +75,8 @@ Aturan: jangan menulis ulang kelas Tailwind untuk card, input, tombol, atau aler
 Semua respons aksi UI (error, sukses, dan informasi) tampil sebagai toast di kanan bawah memakai `Alert` dari `components/ui/alert.tsx`.
 
 - Posisi tetap di kanan bawah, lebar maksimal 24rem, dan menumpuk ke atas bila ada beberapa pesan.
-- Durasi 6 detik dan dapat ditutup manual lewat tombol **Tutup notifikasi**.
+- Setiap toast dilengkapi ikon di samping teks, judul heading (Kesalahan, Berhasil, Informasi) sesuai jenis/tone, serta tombol tutup (×) untuk menghapus toast secara manual.
+- Durasi 6 detik dan dapat ditutup manual lewat tombol tutup notifikasi.
 - Warna: error merah, sukses hijau, informasi biru.
 - Form memakai `noValidate` agar pesan validasi tampil konsisten sebagai toast dari server.
 

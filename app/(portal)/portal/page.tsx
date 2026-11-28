@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { logoutAction } from "@/app/actions/logout";
-import { BrandLockup } from "@/components/brand/brand-lockup";
+import { LogoSystem } from "@/components/ui/logo";
 import { SessionRefresher } from "@/components/auth/session-refresher";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -21,7 +21,7 @@ export default async function PortalPage() {
       <header className="border-b border-zinc-200 bg-white">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-4 sm:px-6">
           <div>
-            <BrandLockup size="md" className="h-auto" />
+            <LogoSystem size="md" className="h-auto" />
             <p className="mt-1 text-sm text-zinc-600">Portal klien</p>
           </div>
           <form action={logoutAction}>

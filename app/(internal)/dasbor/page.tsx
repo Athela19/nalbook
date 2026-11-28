@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import { logoutAction } from "@/app/actions/logout";
-import { BrandLockup } from "@/components/brand/brand-lockup";
 import { SessionRefresher } from "@/components/auth/session-refresher";
-import { Button } from "@/components/ui/button";
+import { AppShell } from "@/components/layout/appshell";
 import { Card } from "@/components/ui/card";
 import { requireInternalUser } from "@/lib/auth/current";
 
@@ -27,23 +25,10 @@ export default async function DasborPage() {
   const user = await requireInternalUser();
 
   return (
-    <main className="min-h-screen bg-zinc-50">
+    <AppShell currentPath="/dasbor" userName={user.name} userEmail={user.email} roles={user.roles}>
       <SessionRefresher />
-      <header className="border-b border-zinc-200 bg-white">
-        <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-4 sm:px-6">
-          <div>
-            <BrandLockup size="md" className="h-auto" />
-            <p className="mt-1 text-sm text-zinc-600">Area internal</p>
-          </div>
-          <form action={logoutAction}>
-            <Button type="submit" variant="secondary" size="sm">
-              Keluar
-            </Button>
-          </form>
-        </div>
-      </header>
-
-      <div className="mx-auto max-w-5xl px-4 py-8 sm:px-6">
+      <div className="mx-auto max-w-5xl">
+        <h2 className="text-2xl font-bold tracking-tight text-zinc-900 mb-6">Dasbor Utama</h2>
         <Card className="p-6">
           <p className="text-sm text-zinc-500">Selamat datang, {user.name}</p>
           <p className="mt-1 text-sm text-zinc-600">{user.email}</p>
@@ -59,6 +44,6 @@ export default async function DasborPage() {
           </div>
         </Card>
       </div>
-    </main>
+    </AppShell>
   );
 }

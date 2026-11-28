@@ -12,25 +12,119 @@ import type { ReactNode } from "react";
 
 export type AlertTone = "error" | "success" | "info";
 
-const tones: Record<AlertTone, string> = {
-  error: "border-red-200 bg-red-50 text-red-700",
-  success: "border-green-200 bg-green-50 text-green-700",
-  info: "border-blue-200 bg-blue-50 text-blue-700",
+const tones: Record<
+  AlertTone,
+  { wrapper: string; title: string; icon: ReactNode }
+> = {
+  error: {
+    wrapper: "border-red-200 bg-red-50 text-red-700",
+    title: "Kesalahan",
+    icon: (
+      <svg
+        className="h-5 w-5 shrink-0 text-red-500"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <line x1="12" y1="8" x2="12" y2="12" />
+        <line x1="12" y1="16" x2="12.01" y2="16" />
+      </svg>
+    ),
+  },
+  success: {
+    wrapper: "border-green-200 bg-green-50 text-green-700",
+    title: "Berhasil",
+    icon: (
+      <svg
+        className="h-5 w-5 shrink-0 text-green-500"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+        <polyline points="22 4 12 14.01 9 11.01" />
+      </svg>
+    ),
+  },
+  info: {
+    wrapper: "border-blue-200 bg-blue-50 text-blue-700",
+    title: "Informasi",
+    icon: (
+      <svg
+        className="h-5 w-5 shrink-0 text-blue-500"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      >
+        <circle cx="12" cy="12" r="10" />
+        <line x1="12" y1="16" x2="12" y2="12" />
+        <line x1="12" y1="8" x2="12.01" y2="8" />
+      </svg>
+    ),
+  },
 };
 
 type AlertProps = {
   tone?: AlertTone;
+  title?: string;
   children: ReactNode;
   className?: string;
+  onClose?: () => void;
 };
 
-export function Alert({ tone = "error", children, className = "" }: AlertProps) {
+export function Alert({
+  tone = "error",
+  title,
+  children,
+  className = "",
+  onClose,
+}: AlertProps) {
+  const config = tones[tone];
+  const displayTitle = title ?? config.title;
+
   return (
     <div
       role={tone === "error" ? "alert" : "status"}
-      className={`rounded-lg border px-4 py-3 text-sm ${tones[tone]} ${className}`.trim()}
+      className={`rounded-lg border p-4 text-sm ${config.wrapper} ${className}`.trim()}
     >
-      {children}
+      <div className="flex items-start gap-3">
+        <div className="mt-0.5">{config.icon}</div>
+        <div className="flex-1 space-y-1">
+          <p className="font-semibold">{displayTitle}</p>
+          <div className="text-sm opacity-90">{children}</div>
+        </div>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Tutup notifikasi"
+            className="shrink-0 rounded-md p-1 opacity-70 transition hover:opacity-100 focus:outline-none focus:ring-2 focus:ring-current"
+          >
+            <svg
+              className="h-4 w-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
+          </button>
+        )}
+      </div>
     </div>
   );
 }
@@ -76,18 +170,14 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         className="pointer-events-none fixed inset-x-4 bottom-4 z-50 flex flex-col gap-2 sm:left-auto sm:right-4 sm:w-96"
       >
         {toasts.map((toast) => (
-          <div key={toast.id} className="pointer-events-auto relative">
-            <Alert tone={toast.tone} className="pr-10 shadow-lg">
+          <div key={toast.id} className="pointer-events-auto">
+            <Alert
+              tone={toast.tone}
+              className="shadow-lg"
+              onClose={() => dismiss(toast.id)}
+            >
               {toast.message}
             </Alert>
-            <button
-              type="button"
-              onClick={() => dismiss(toast.id)}
-              aria-label="Tutup notifikasi"
-              className="absolute right-2 top-2 rounded-md px-2 py-1 text-sm font-semibold opacity-70 transition hover:opacity-100"
-            >
-              ×
-            </button>
           </div>
         ))}
       </div>

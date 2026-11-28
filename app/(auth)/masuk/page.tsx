@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { BrandLockup } from "@/components/brand/brand-lockup";
+import { LogoSystem } from "@/components/ui/logo";
 import { ToastOnMount } from "@/components/auth/toast-on-mount";
 import { Card } from "@/components/ui/card";
 import { LoginForm } from "./login-form";
@@ -31,7 +31,7 @@ export default async function MasukPage({
     <main className="flex min-h-screen items-center justify-center bg-zinc-50 px-4 py-12">
       <Card className="w-full max-w-md p-6 sm:p-8">
         <header className="mb-6 flex justify-center">
-          <BrandLockup size="lg" className="h-auto" />
+          <LogoSystem size="lg" className="h-auto" />
         </header>
         {resetSuccess ? (
           <ToastOnMount message="Kata sandi berhasil diperbarui. Silakan masuk dengan kata sandi baru." />

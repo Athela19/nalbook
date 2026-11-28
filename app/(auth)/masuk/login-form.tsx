@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useEffect } from "react";
-import { Input } from "@/components/form/input";
+import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { loginAction, type LoginState } from "./actions";

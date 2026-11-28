@@ -1,6 +1,6 @@
 import Image from "next/image";
 
-export function BrandLockup({
+export function LogoSystem({
   size = "md",
   className = "",
 }: {
