@@ -1,4 +1,4 @@
-<!-- BEGIN:nextjs-agent-rules -->
+
 
 ## This is NOT the Next.js you know
 
@@ -6,15 +6,15 @@ This version has breaking changes — APIs, conventions, and file structure may 
 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
-<!-- END:nextjs-agent-rules -->
 
-# Aturan Proyek TaxFlow
+
+# Aturan Proyek nalbook
 
 Dokumen ini adalah sumber aturan kerja untuk seluruh kontributor, baik manusia maupun agen AI.
 
 ## 1. Konteks proyek
 
-TaxFlow adalah platform internal kantor konsultan pajak untuk mengelola klien, perusahaan, pembukuan, perpajakan, dokumen, dan kepatuhan secara terintegrasi.
+nalbook adalah platform internal kantor konsultan pajak untuk mengelola klien, perusahaan, pembukuan, perpajakan, dokumen, dan kepatuhan secara terintegrasi.
 
 - Satu organisasi internal, banyak klien, banyak perusahaan per klien.
 - Klien dapat mengakses portal terbatas.
@@ -37,7 +37,7 @@ TaxFlow adalah platform internal kantor konsultan pajak untuk mengelola klien, p
 
 1. **Satu topik, satu tempat.** Jangan menyalin isi PRD ke TRD atau sebaliknya. Gunakan referensi silang, misalnya `FR-03`, `BR-005`, atau tautan file.
 2. **Setiap perubahan perilaku wajib memperbarui dokumen terkait dalam commit yang sama.**
-3. **Setiap fitur wajib punya file di `docs/feat/`.** Fitur baru ditambahkan ke `docs/feat/_INDEX.md`.
+3. **Setiap fitur wajib punya file di** `docs/feat/`**.** Fitur baru ditambahkan ke `docs/feat/_INDEX.md`.
 4. **Gunakan template** `docs/feat/_TEMPLATE.md` untuk dokumen fitur baru.
 5. **Header wajib** pada setiap dokumen fitur: status, modul PRD, dan tanggal pembaruan.
 6. **Status fitur:**
@@ -48,7 +48,7 @@ TaxFlow adalah platform internal kantor konsultan pajak untuk mengelola klien, p
 7. **Status dokumentasi tidak boleh lebih maju dari kenyataan.** Jika kode belum ada, status tetap `draft`.
 8. **Keputusan yang sudah dikunci tidak boleh diubah tanpa persetujuan pemilik produk.** Catat perubahan keputusan di dokumen terkait.
 9. **Nominal uang selalu ditulis sebagai desimal** (contoh: `1250000.00`), tidak memakai pemisah ribuan di dalam data.
-10. **Tanggal memakai format ISO `YYYY-MM-DD`** di dokumen dan API.
+10. **Tanggal memakai format ISO** `YYYY-MM-DD` di dokumen dan API.
 
 ## 4. Aturan coding
 
@@ -68,7 +68,7 @@ TaxFlow adalah platform internal kantor konsultan pajak untuk mengelola klien, p
 12. **Jangan menambah endpoint atau halaman di luar ruang lingkup fitur** yang sedang dikerjakan.
 13. **Baca dokumentasi Next.js lokal** di `node_modules/next/dist/docs/` sebelum memakai API framework yang belum familiar.
 14. **Hapus kode mati dan import yang tidak terpakai** sebelum menyelesaikan pekerjaan.
-15. **Jalankan `npm run lint` dan `npm run build`** sebelum menyatakan pekerjaan selesai.
+15. **Jalankan** `npm run lint` **dan** `npm run build` sebelum menyatakan pekerjaan selesai.
 
 ## 5. Aturan bahasa
 

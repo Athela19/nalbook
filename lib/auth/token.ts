@@ -1,0 +1,36 @@
+import "server-only";
+import { createHmac, randomBytes } from "node:crypto";
+
+function secret() {
+  const value = process.env.AUTH_SECRET;
+  if (!value) throw new Error("AUTH_SECRET belum diisi.");
+  return value;
+}
+
+export function generateToken(bytes = 32) {
+  return randomBytes(bytes).toString("base64url");
+}
+
+export function hashToken(token: string) {
+  return createHmac("sha256", secret()).update(token).digest("hex");
+}
+
+export function accessTtlMinutes() {
+  return Number(process.env.AUTH_ACCESS_TTL_MINUTES ?? 480);
+}
+
+export function refreshTtlDays() {
+  return Number(process.env.AUTH_REFRESH_TTL_DAYS ?? 7);
+}
+
+export function absoluteTtlDays() {
+  return Number(process.env.AUTH_ABSOLUTE_TTL_DAYS ?? 30);
+}
+
+export function addMinutes(minutes: number) {
+  return new Date(Date.now() + minutes * 60_000);
+}
+
+export function addDays(days: number) {
+  return new Date(Date.now() + days * 86_400_000);
+}

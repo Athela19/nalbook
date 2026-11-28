@@ -18,18 +18,26 @@ Terkait: [TRD](./TRD.md) · [ERD](./ERD.md) · [DESIGN](./DESIGN.md)
 
 | Area | Metode |
 | --- | --- |
-| Internal | Sesi cookie (`HttpOnly`) setelah login |
+| Internal | Sesi cookie (`access_token` + `refresh_token`) setelah login |
 | Portal klien | Sesi cookie terpisah, terikat `client_id` |
 | Integrasi server | Bearer token / API key dengan scope terbatas |
 
 Header:
 
 ```http
-Authorization: Bearer <token>        # untuk integrasi
-Cookie: session=<...>                # untuk aplikasi web
-X-Request-Id: <uuid>                 # opsional, dibuat server bila kosong
-Idempotency-Key: <uuid>              # wajib untuk operasi tulis tertentu
+Cookie: access_token=<token>       # untuk aplikasi web (HttpOnly)
+Cookie: refresh_token=<token>      # untuk aplikasi web (HttpOnly)
+X-Request-Id: <uuid>                # opsional, dibuat server bila kosong
+Idempotency-Key: <uuid>             # wajib untuk operasi tulis tertentu
 ```
+
+Metode autentikasi web saat ini:
+
+- Login sukses mengembalikan pasangan token dan menyetel cookie.
+- `access_token` berlaku 8 jam dan `refresh_token` berlaku 7 hari.
+- `refresh_token` dirotasi pada setiap pemanggilan `/auth/refresh`.
+- Pemakaian ulang refresh token menghasilkan `401 UNAUTHENTICATED` dan mencabut sesi.
+- Sesi otomatis di-refresh saat token kedaluwarsa (halaman memanggil endpoint refresh).
 
 ## 3. Format respons
 
@@ -140,12 +148,10 @@ Perilaku:
 
 | Method | Endpoint | Fungsi |
 | --- | --- | --- |
-| POST | `/auth/login` | Masuk |
-| POST | `/auth/logout` | Keluar |
-| GET | `/auth/me` | Profil dan permission user |
-| POST | `/auth/password/forgot` | Minta reset kata sandi |
-| POST | `/auth/password/reset` | Reset kata sandi |
-| POST | `/auth/mfa/verify` | Verifikasi MFA |
+| POST | `/api/v1/auth/login` | Masuk (validasi kredensial, pembuatan session + refresh token, lockout) |
+| POST | `/api/v1/auth/refresh` | Rotasi refresh token (hanya jika token belum dipakai dan masih valid); mengembalikan pasangan token baru |
+| GET | `/api/v1/auth/me` | Profil dan permission user berdasarkan access token |
+| POST | `/api/v1/auth/logout` | Cabut sesi (revoke session dan clear cookie) |
 
 ### 7.2 Klien dan perusahaan
 

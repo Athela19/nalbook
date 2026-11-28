@@ -127,14 +127,14 @@ erDiagram
 | Tabel | Kolom utama | Constraint |
 | --- | --- | --- |
 | `organizations` | `id`, `name`, `code` | `UNIQUE(code)` |
-| `users` | `id`, `organization_id`, `name`, `email`, `password_hash`, `status`, `mfa_enabled`, `last_login_at` | `UNIQUE(organization_id, email)` |
+| `users` | `id`, `organization_id`, `name`, `email`, `password_hash`, `user_type`, `status`, `failed_login_attempts`, `locked_until`, `must_change_password`, `last_login_at` | `UNIQUE(organization_id, lower(email))`; `user_type IN ('internal','client')`; `status IN ('active','inactive','locked')` |
 | `roles` | `id`, `organization_id`, `code`, `name` | `UNIQUE(organization_id, code)` |
 | `permissions` | `id`, `code`, `description` | `UNIQUE(code)` |
 | `user_roles` | `user_id`, `role_id` | PK gabungan |
 | `role_permissions` | `role_id`, `permission_id` | PK gabungan |
-| `sessions` | `id`, `user_id`, `token_hash`, `expires_at`, `ip`, `user_agent` | Index `user_id`, `expires_at` |
-| `client_users` | `id`, `client_id`, `user_id`, `access_level`, `status` | `UNIQUE(client_id, user_id)` |
-| `client_assignments` | `id`, `client_id`, `user_id`, `access_scope` | `UNIQUE(client_id, user_id)` |
+| `sessions` | `id`, `user_id`, `access_token_hash`, `access_expires_at`, `absolute_expires_at`, `ip`, `user_agent`, `last_seen_at`, `revoked_at` | Index `user_id`, `access_expires_at`, `active` |
+| `refresh_tokens` | `id`, `session_id`, `token_hash`, `expires_at`, `used_at`, `replaced_by_id` | `UNIQUE(token_hash)`; index `session_id`, `expires_at` |
+| `client_users` | `id`, `client_id`, `user_id`, `access_level`, `status` | `UNIQUE(client_id, user_id)`; `access_level IN ('viewer','uploader')` |
 
 Catatan:
 

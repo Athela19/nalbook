@@ -14,9 +14,9 @@ Perubahan ini cukup signifikan terhadap rancangan sebelumnya. Sistem akan diguna
 
 Akuntansi dan perpajakan tetap terintegrasi penuh.
 
-Saya akan menggunakan nama sementara **TaxFlow** untuk memudahkan pembahasan. Nama ini belum menjadi keputusan branding.
+Nama aplikasi adalah **nalbook**.
 
-# **TaxFlow**
+# **nalbook**
 
 Integrated Tax & Accounting Management System
 

@@ -7,7 +7,7 @@ Terkait: [PRD](./PRD.md) · [ERD](./ERD.md) · [API](./API.md) · [DESIGN](./DES
 
 ## 1. Tujuan
 
-Dokumen ini menjelaskan cara TaxFlow dibangun: stack, arsitektur, batas modul, keamanan, pengujian, dan deployment. Requirement produk tetap mengacu pada `docs/PRD.md`.
+Dokumen ini menjelaskan cara nalbook dibangun: stack, arsitektur, batas modul, keamanan, pengujian, dan deployment. Requirement produk tetap mengacu pada `docs/PRD.md`.
 
 Ruang lingkup: aplikasi internal kantor konsultan pajak, banyak klien dan perusahaan, dengan portal klien terbatas. Bukan SaaS multi-tenant publik.
 
@@ -21,7 +21,7 @@ Ruang lingkup: aplikasi internal kantor konsultan pajak, banyak klien dan perusa
 | Database | PostgreSQL 16+ | Konsistensi relasional dan transaksi atomik |
 | ORM | Drizzle ORM | Tipe aman, SQL eksplisit, migrasi sederhana |
 | Validasi | Zod | Skema yang sama untuk form dan API |
-| Auth | Auth.js (Credentials) + sesi database | Kontrol sesi dan pencabutan akses |
+| Auth | PostgreSQL + SQL + HMAC-SHA256 | Kontrol sesi dan pencabutan akses |
 | File | S3-compatible object storage | Dokumen tidak disimpan di filesystem aplikasi |
 | Async | Transactional outbox + worker | Proses eksternal tidak memblokir transaksi |
 | Logging | Structured JSON log + request ID | Penelusuran error dan audit operasional |
