@@ -17,6 +17,16 @@ export const forgotPasswordSchema = z.object({ email });
 
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 
+export const verifyCodeSchema = z.object({
+  email,
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, { error: "Kode verifikasi harus 6 digit angka." }),
+});
+
+export type VerifyCodeInput = z.infer<typeof verifyCodeSchema>;
+
 export const resetPasswordSchema = z.object({
   email,
   code: z

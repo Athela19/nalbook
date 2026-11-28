@@ -207,10 +207,9 @@ export async function requestPasswordReset(input: {
   }
 }
 
-export async function resetPassword(input: {
+export async function verifyResetOtp(input: {
   email: string;
   code: string;
-  password: string;
   ip?: string | null;
   requestId?: string | null;
 }) {
@@ -315,6 +314,45 @@ export async function resetPassword(input: {
         },
         client,
       );
+      return invalidCode();
+    }
+
+    return { ok: true };
+  });
+
+  if (!result.ok) {
+    throw new AuthError(result.code, result.message, 400);
+  }
+}
+
+export async function resetPassword(input: {
+  email: string;
+  code: string;
+  password: string;
+  ip?: string | null;
+  requestId?: string | null;
+}) {
+  await verifyResetOtp({
+    email: input.email,
+    code: input.code,
+    ip: input.ip,
+    requestId: input.requestId,
+  });
+
+  const result = await withTransaction<ResetResult>(async (client) => {
+    const userResult = await client.query<ResetUserRow>(
+      `
+        SELECT id, organization_id, name, email, password_hash, status
+        FROM users
+        WHERE lower(email) = lower($1)
+        LIMIT 1
+        FOR UPDATE
+      `,
+      [input.email],
+    );
+    const user = userResult.rows[0];
+
+    if (!user || user.status !== "active") {
       return invalidCode();
     }
 

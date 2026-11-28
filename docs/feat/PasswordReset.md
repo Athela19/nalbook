@@ -38,12 +38,13 @@ Memberi pengguna cara mandiri mengatur ulang kata sandi ketika lupa, tanpa harus
 ## Alur pengguna
 
 1. Pengguna membuka `/lupa-kata-sandi`.
-2. Pengguna mengisi email lalu memilih **Kirim kode verifikasi**.
+2. Pengguna mengisi email lalu memilih **Kirim kode verifikasi** (Langkah 1).
 3. Sistem selalu menampilkan pesan generik: “Jika email terdaftar, kode verifikasi telah dikirim.”
 4. Jika akun aktif ditemukan, sistem membuat OTP 6 digit, menyimpan hash OTP, dan mengirim email.
-5. Pengguna mengisi OTP, kata sandi baru, dan konfirmasi kata sandi baru.
-6. Sistem memvalidasi OTP, menyimpan hash kata sandi baru, mengosongkan lockout, mencabut semua sesi, dan menulis audit log.
-7. Pengguna diarahkan ke `/masuk?reset=1` dan melihat pesan sukses.
+5. Pengguna memasukkan kode OTP 6 digit (Langkah 2) untuk diverifikasi.
+6. Setelah kode OTP valid, pengguna memasukkan kata sandi baru dan konfirmasi kata sandi baru (Langkah 3).
+7. Sistem menyimpan hash kata sandi baru, mengosongkan lockout, mencabut semua sesi, dan menulis audit log.
+8. Pengguna diarahkan ke `/masuk?reset=1` dan melihat pesan sukses.
 
 ## Aturan bisnis
 
@@ -123,7 +124,9 @@ Kode error: `VALIDATION_ERROR`, `RATE_LIMITED`, `INVALID_RESET_CODE`, `PASSWORD_
 | --- | --- | --- |
 | Judul langkah 1 | Lupa kata sandi? | Penjelasan singkat dan input email |
 | Tombol | Kirim kode verifikasi | Mengirim OTP |
-| Judul langkah 2 | Verifikasi kode | Input OTP dan kata sandi baru |
+| Judul langkah 2 | Verifikasi kode | Input kode OTP 6 digit |
+| Tombol | Verifikasi kode | Memverifikasi OTP |
+| Judul langkah 3 | Buat kata sandi baru | Input kata sandi baru dan konfirmasi |
 | Tombol | Simpan kata sandi baru | Menyimpan kata sandi |
 | Tombol | Kirim ulang kode | Aktif setelah jeda 60 detik |
 | Tautan | Kembali ke halaman masuk | Menuju `/masuk` |
@@ -136,8 +139,9 @@ Komponen dasar memakai `Card`, `Input`, `Button`, dan `Alert` bersama agar tampi
 
 | Status | Label UI | Transisi berikutnya |
 | --- | --- | --- |
-| `email` | Lupa kata sandi? | Ke `verify` setelah permintaan diproses |
-| `verify` | Verifikasi kode | Ke `/masuk?reset=1` setelah reset berhasil |
+| `email` | Lupa kata sandi? | Ke `verify_code` setelah permintaan diproses |
+| `verify_code` | Verifikasi kode | Ke `new_password` setelah OTP valid |
+| `new_password` | Buat kata sandi baru | Ke `/masuk?reset=1` setelah reset berhasil |
 
 ## Kriteria selesai
 

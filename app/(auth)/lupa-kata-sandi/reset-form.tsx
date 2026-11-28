@@ -7,6 +7,7 @@ import { useToast } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   requestResetAction,
+  verifyCodeAction,
   resetPasswordAction,
   type ResetState,
 } from "./actions";
@@ -14,28 +15,29 @@ import {
 const initialState: ResetState = { step: "email" };
 
 export function ResetForm() {
-  const [requestState, requestAction, requesting] = useActionState(
-    requestResetAction,
+  const [state, formAction, pending] = useActionState(
+    async (prevState: ResetState, formData: FormData) => {
+      if (prevState.step === "email") {
+        return requestResetAction(prevState, formData);
+      }
+      if (prevState.step === "verify_code") {
+        return verifyCodeAction(prevState, formData);
+      }
+      return resetPasswordAction(prevState, formData);
+    },
     initialState,
   );
-  const [resetState, resetAction, resetting] = useActionState(
-    resetPasswordAction,
-    initialState,
-  );
+
   const [cooldown, setCooldown] = useState(0);
   const { showToast } = useToast();
 
   useEffect(() => {
-    if (requestState.error) {
-      showToast(requestState.error, "error");
-    } else if (requestState.notice) {
-      showToast(requestState.notice, "info");
+    if (state.error) {
+      showToast(state.error, "error");
+    } else if (state.notice) {
+      showToast(state.notice, "info");
     }
-  }, [requestState, showToast]);
-
-  useEffect(() => {
-    if (resetState.error) showToast(resetState.error, "error");
-  }, [resetState, showToast]);
+  }, [state.error, state.notice, showToast]);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -43,7 +45,7 @@ export function ResetForm() {
     return () => clearTimeout(timer);
   }, [cooldown]);
 
-  if (requestState.step === "email") {
+  if (state.step === "email") {
     return (
       <div className="space-y-5">
         <div>
@@ -57,7 +59,7 @@ export function ResetForm() {
         </div>
 
         <form
-          action={requestAction}
+          action={formAction}
           onSubmit={() => setCooldown(60)}
           noValidate
           className="space-y-5"
@@ -71,8 +73,8 @@ export function ResetForm() {
             placeholder="nama@email.com"
             label="Email"
           />
-          <Button type="submit" disabled={requesting} className="w-full">
-            {requesting ? "Mengirim..." : "Kirim kode verifikasi"}
+          <Button type="submit" disabled={pending} className="w-full">
+            {pending ? "Mengirim..." : "Kirim kode verifikasi"}
           </Button>
         </form>
 
@@ -86,31 +88,75 @@ export function ResetForm() {
     );
   }
 
+  if (state.step === "verify_code") {
+    return (
+      <div className="space-y-5">
+        <div>
+          <h1 className="text-xl font-semibold text-zinc-900">Verifikasi kode</h1>
+          <p className="mt-2 text-sm leading-6 text-zinc-600">
+            Masukkan kode 6 digit yang dikirim ke{" "}
+            <span className="font-medium text-zinc-800">{state.email}</span>.
+          </p>
+        </div>
+
+        <form action={formAction} noValidate className="space-y-5">
+          <input type="hidden" name="email" value={state.email ?? ""} />
+          <Input
+            id="code"
+            name="code"
+            label="Kode verifikasi"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            pattern="\d{6}"
+            required
+            placeholder="123456"
+            hint="Kode 6 digit dari email."
+          />
+          <Button type="submit" disabled={pending} className="w-full">
+            {pending ? "Memverifikasi..." : "Verifikasi kode"}
+          </Button>
+        </form>
+
+        <form action={formAction} onSubmit={() => setCooldown(60)} noValidate>
+          <input type="hidden" name="email" value={state.email ?? ""} />
+          <Button
+            type="submit"
+            variant="secondary"
+            size="sm"
+            disabled={pending || cooldown > 0}
+            className="w-full"
+          >
+            {cooldown > 0
+              ? `Kirim ulang dalam ${cooldown} detik`
+              : pending
+                ? "Mengirim..."
+                : "Kirim ulang kode"}
+          </Button>
+        </form>
+
+        <p className="text-center text-sm text-zinc-600">
+          <Link href="/masuk" className="font-medium text-blue-700 hover:underline">
+            Kembali ke halaman masuk
+          </Link>
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-semibold text-zinc-900">Verifikasi kode</h1>
+        <h1 className="text-xl font-semibold text-zinc-900">Buat kata sandi baru</h1>
         <p className="mt-2 text-sm leading-6 text-zinc-600">
-          Masukkan kode 6 digit yang dikirim ke{" "}
-          <span className="font-medium text-zinc-800">{requestState.email}</span>{" "}
-          dan kata sandi baru Anda.
+          Masukkan kata sandi baru untuk akun{" "}
+          <span className="font-medium text-zinc-800">{state.email}</span>.
         </p>
       </div>
 
-      <form action={resetAction} noValidate className="space-y-5">
-        <input type="hidden" name="email" value={requestState.email ?? ""} />
-        <Input
-          id="code"
-          name="code"
-          label="Kode verifikasi"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          maxLength={6}
-          pattern="\d{6}"
-          required
-          placeholder="123456"
-          hint="Kode 6 digit dari email."
-        />
+      <form action={formAction} noValidate className="space-y-5">
+        <input type="hidden" name="email" value={state.email ?? ""} />
+        <input type="hidden" name="code" value={state.code ?? ""} />
         <Input
           id="password"
           name="password"
@@ -134,25 +180,8 @@ export function ResetForm() {
           placeholder="Ulangi kata sandi baru"
           label="Konfirmasi kata sandi baru"
         />
-        <Button type="submit" disabled={resetting} className="w-full">
-          {resetting ? "Menyimpan..." : "Simpan kata sandi baru"}
-        </Button>
-      </form>
-
-      <form action={requestAction} onSubmit={() => setCooldown(60)} noValidate>
-        <input type="hidden" name="email" value={requestState.email ?? ""} />
-        <Button
-          type="submit"
-          variant="secondary"
-          size="sm"
-          disabled={requesting || cooldown > 0}
-          className="w-full"
-        >
-          {cooldown > 0
-            ? `Kirim ulang dalam ${cooldown} detik`
-            : requesting
-              ? "Mengirim..."
-              : "Kirim ulang kode"}
+        <Button type="submit" disabled={pending} className="w-full">
+          {pending ? "Menyimpan..." : "Simpan kata sandi baru"}
         </Button>
       </form>
 
