@@ -64,7 +64,7 @@ Menyediakan autentikasi aman untuk staf kantor konsultan dan klien portal, denga
 
 ## Data dan relasi
 
-Tabel utama: `users`, `roles`, `permissions`, `user_roles`, `role_permissions`, `sessions`, `refresh_tokens`, `client_users`, `audit_logs`.
+Tabel utama: `users`, `roles`, `sessions`, `refresh_tokens`, `client_users`, `audit_logs`. Setiap pengguna memiliki satu peran melalui `users.role_id`; izin peran disimpan di `roles.permissions` (detail di `docs/feat/RoleManagement.md`).
 
 ### Kolom tambahan pada `users`
 

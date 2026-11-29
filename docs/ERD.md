@@ -30,13 +30,9 @@ Terkait: [PRD](./PRD.md) · [TRD](./TRD.md) · [API](./API.md)
 ```mermaid
 erDiagram
   ORGANIZATIONS ||--o{ USERS : memiliki
-  ORGANIZATIONS ||--o{ ROLES : memiliki
   ORGANIZATIONS ||--o{ CLIENTS : mengelola
   ORGANIZATIONS ||--o{ AUDIT_LOGS : mencatat
-  USERS ||--o{ USER_ROLES : diberi
-  ROLES ||--o{ USER_ROLES : berisi
-  ROLES ||--o{ ROLE_PERMISSIONS : memiliki
-  PERMISSIONS ||--o{ ROLE_PERMISSIONS : dipakai
+  ROLES ||--o{ USERS : diberikan_kepada
   USERS ||--o{ SESSIONS : membuka
   CLIENTS ||--o{ COMPANIES : memiliki
   CLIENTS ||--o{ CLIENT_USERS : memberi_akses
@@ -127,11 +123,8 @@ erDiagram
 | Tabel | Kolom utama | Constraint |
 | --- | --- | --- |
 | `organizations` | `id`, `name`, `code` | `UNIQUE(code)` |
-| `users` | `id`, `organization_id`, `name`, `email`, `password_hash`, `user_type`, `status`, `failed_login_attempts`, `locked_until`, `must_change_password`, `last_login_at`, `reset_otp_hash`, `reset_otp_expires_at`, `reset_otp_attempts`, `reset_otp_requested_at` | `UNIQUE(organization_id, lower(email))`; `user_type IN ('internal','client')`; `status IN ('active','inactive','locked')`; `reset_otp_attempts >= 0` |
-| `roles` | `id`, `organization_id`, `code`, `name` | `UNIQUE(organization_id, code)` |
-| `permissions` | `id`, `code`, `description` | `UNIQUE(code)` |
-| `user_roles` | `user_id`, `role_id` | PK gabungan |
-| `role_permissions` | `role_id`, `permission_id` | PK gabungan |
+| `users` | `id`, `organization_id`, `role_id`, `name`, `email`, `password_hash`, `user_type`, `status`, `failed_login_attempts`, `locked_until`, `must_change_password`, `last_login_at`, `reset_otp_hash`, `reset_otp_expires_at`, `reset_otp_attempts`, `reset_otp_requested_at` | `UNIQUE(organization_id, lower(email))`; `user_type IN ('internal','client')`; `status IN ('active','inactive','locked')`; `reset_otp_attempts >= 0`; FK `role_id` |
+| `roles` | `id`, `code`, `name`, `permissions` | `UNIQUE(code)`; `permissions` bertipe `jsonb` berisi array kode izin |
 | `sessions` | `id`, `user_id`, `access_token_hash`, `access_expires_at`, `absolute_expires_at`, `ip`, `user_agent`, `last_seen_at`, `revoked_at` | Index `user_id`, `access_expires_at`, `active` |
 | `refresh_tokens` | `id`, `session_id`, `token_hash`, `expires_at`, `used_at`, `replaced_by_id` | `UNIQUE(token_hash)`; index `session_id`, `expires_at` |
 | `client_users` | `id`, `client_id`, `user_id`, `access_level`, `status` | `UNIQUE(client_id, user_id)`; `access_level IN ('viewer','uploader')` |
@@ -140,6 +133,7 @@ Catatan:
 
 - `client_users` menghubungkan akun portal ke klien. Akun portal tidak memiliki role internal.
 - `access_scope` menyimpan batas akses, misalnya daftar `company_id` atau `all`.
+- Setiap pengguna internal memiliki tepat satu peran melalui `users.role_id`. Daftar izin disimpan di `roles.permissions` sebagai array kode izin; katalog izin berada di `lib/auth/permissions.ts`. Tabel `permissions`, `role_permissions`, dan `user_roles` tidak lagi dipakai.
 - State OTP reset kata sandi disimpan di `users` (`reset_otp_hash`, `reset_otp_expires_at`, `reset_otp_attempts`, `reset_otp_requested_at`). Tidak ada tabel token reset terpisah.
 
 ### 3.2 Klien dan engagement
@@ -243,7 +237,8 @@ Catatan:
 | `tax_rules` | `UNIQUE(tax_object_id, version)`; index `(tax_object_id, effective_from, effective_to)` |
 | `tax_returns` | `UNIQUE(company_id, tax_period_id, return_type, version)` |
 | `tax_invoices` | `UNIQUE(company_id, invoice_number)` |
-| `users` | `UNIQUE(organization_id, email)` |
+| `users` | `UNIQUE(organization_id, email)`; FK `role_id` |
+| `roles` | `UNIQUE(code)`; index GIN `permissions` |
 | `audit_logs` | Index `(entity_type, entity_id)`, `(user_id, created_at)` |
 
 ## 5. Aturan integritas
@@ -259,7 +254,7 @@ Catatan:
 
 ## 6. Urutan migrasi
 
-1. `organizations`, `users`, `roles`, `permissions`, `user_roles`, `role_permissions`, `sessions`
+1. `organizations`, `users`, `roles`, `sessions`
 2. `clients`, `companies`, `branches`, `client_users`, `client_assignments`, `engagements`, `engagement_assignments`
 3. `accounts`, `accounting_periods`, `customers`, `suppliers`
 4. `journal_entries`, `journal_lines`, `journal_sources`

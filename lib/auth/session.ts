@@ -50,22 +50,23 @@ const IP_MAX_FAILURES = 20;
 
 export async function loadAccess(userId: string, client?: PoolClient) {
   const sql = `
-    SELECT r.code AS role, p.code AS permission
-    FROM user_roles ur
-    JOIN roles r ON r.id = ur.role_id
-    LEFT JOIN role_permissions rp ON rp.role_id = r.id
-    LEFT JOIN permissions p ON p.id = rp.permission_id
-    WHERE ur.user_id = $1
+    SELECT r.code AS role, r.permissions
+    FROM users u
+    JOIN roles r ON r.id = u.role_id
+    WHERE u.id = $1
   `;
   const result = client ? await client.query(sql, [userId]) : await query(sql, [userId]);
+  const row = result.rows[0] as
+    | { role: string; permissions: unknown }
+    | undefined;
 
-  const roles = new Set<string>();
-  const permissions = new Set<string>();
-  for (const row of result.rows as { role: string; permission: string | null }[]) {
-    roles.add(row.role);
-    if (row.permission) permissions.add(row.permission);
-  }
-  return { roles: [...roles], permissions: [...permissions] };
+  if (!row) return { roles: [], permissions: [] };
+
+  const permissions = Array.isArray(row.permissions)
+    ? row.permissions.filter((item): item is string => typeof item === "string")
+    : [];
+
+  return { roles: [row.role], permissions };
 }
 
 async function toAuthUser(row: UserRow, client?: PoolClient): Promise<AuthUser> {

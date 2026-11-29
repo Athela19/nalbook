@@ -7,6 +7,7 @@ import {
   Home,
   Receipt,
   Settings,
+  ShieldCheck,
   Users,
   Briefcase,
   type LucideIcon,
@@ -33,6 +34,7 @@ const navigation: NavItem[] = [
   { name: "Pajak", href: "/pajak", icon: Receipt },
   { name: "Laporan", href: "/laporan", icon: BarChart3 },
   { name: "Dokumen", href: "/dokumen", icon: FolderOpen },
+  { name: "Peran & Izin", href: "/pengaturan/peran", icon: ShieldCheck },
   { name: "Pengaturan", href: "/pengaturan", icon: Settings },
 ];
 

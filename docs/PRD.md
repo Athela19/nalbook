@@ -576,10 +576,7 @@ Ini adalah ERD tingkat domain, bukan keseluruhan schema fisik. Kita akan memperl
 | ---------------------- | --------------------------------------------------- |
 | organizations          | id, name, code                                      |
 | users                  | id, organization_id, name, email, password_hash     |
-| roles                  | id, organization_id, name                           |
-| permissions            | id, code, description                               |
-| user_roles             | user_id, role_id                                    |
-| role_permissions       | role_id, permission_id                              |
+| roles                  | id, code, name, permissions                         |
 | clients                | id, organization_id, client_code, client_type, name |
 | client_assignments     | client_id, user_id, access_scope                    |
 | companies              | id, client_id, company_code, legal_name, npwp       |
@@ -587,7 +584,7 @@ Ini adalah ERD tingkat domain, bukan keseluruhan schema fisik. Kita akan memperl
 | engagements            | id, company_id, service_type, start_date, end_date  |
 | engagement_assignments | id, engagement_id, user_id, assignment_role         |
 
-Catatan: `organization_id` tetap berguna meskipun aplikasi hanya untuk satu kantor. Ini membuat batas kepemilikan data eksplisit dan mempermudah pengembangan di masa depan.
+Catatan: `organization_id` tetap berguna meskipun aplikasi hanya untuk satu kantor. Ini membuat batas kepemilikan data eksplisit dan mempermudah pengembangan di masa depan. Setiap pengguna memiliki satu peran (`users.role_id`), dan daftar izin peran disimpan pada `roles.permissions` agar pengelolaan cukup memakai satu tabel.
 
 ## **5.3 Accounting domain**
 

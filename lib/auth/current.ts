@@ -35,3 +35,9 @@ export async function requireClientUser() {
   if (user.userType !== "client") redirect("/dasbor");
   return user;
 }
+
+export async function requirePermission(permission: string) {
+  const user = await requireInternalUser();
+  if (!user.permissions.includes(permission)) redirect("/dasbor");
+  return user;
+}
