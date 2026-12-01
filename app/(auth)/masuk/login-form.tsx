@@ -67,7 +67,7 @@ export function LoginForm({ next }: { next?: string }) {
 
       <p className="text-center text-sm text-zinc-600">
         Lupa kata sandi?{" "}
-        <Link href="/lupa-kata-sandi" className="font-medium text-blue-700 hover:underline">
+        <Link href="/lupa-kata-sandi" className="font-medium text-primary hover:underline">
           Atur ulang kata sandi
         </Link>
       </p>

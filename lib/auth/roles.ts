@@ -122,7 +122,6 @@ export async function updateRole(
       throw new AuthError("ROLE_NOT_FOUND", "Peran tidak ditemukan.", 404);
     }
 
-    // Super Admin selalu memegang seluruh izin agar tidak terkunci dari sistem.
     const permissions =
       role.code === "super_admin" ? [...PERMISSION_CODES] : input.permissions;
 

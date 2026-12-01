@@ -36,7 +36,7 @@ export default async function DasborPage() {
             {user.roles.map((role) => (
               <span
                 key={role}
-                className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-700"
+                className="rounded-full bg-primary-soft px-3 py-1 text-xs font-medium text-primary"
               >
                 {roleLabels[role] ?? role}
               </span>

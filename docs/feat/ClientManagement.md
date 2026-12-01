@@ -1,8 +1,8 @@
 # Client Management
 
-Status: draft
+Status: review
 Modul PRD: FR-01
-Terakhir diperbarui: 2026-11-27
+Terakhir diperbarui: 2026-12-01
 
 ## Tujuan
 
@@ -16,13 +16,13 @@ Mengelola identitas klien, perusahaan, cabang, dan penugasan konsultan sebagai f
 - Identitas pajak: NPWP, NIK, status PKP.
 - Alamat dan kontak.
 - Banyak perusahaan per klien.
-- Cabang per perusahaan.
 - Penugasan konsultan dan scope akses.
 - Riwayat perubahan data.
 
 **Tidak termasuk:**
 
 - Membuat jurnal atau transaksi pajak.
+- Cabang per perusahaan (tabel `branches` belum ada; dikerjakan pada fase lanjutan).
 - Portal klien (lihat `ClientPortal.md`).
 - Import data klien massal (fase lanjutan).
 
@@ -37,13 +37,14 @@ Mengelola identitas klien, perusahaan, cabang, dan penugasan konsultan sebagai f
 
 ## Alur pengguna
 
-1. Staf membuka **Klien → Tambah klien**.
-2. Staf memilih jenis klien: **Individu** atau **Badan usaha**.
-3. Staf mengisi identitas, NPWP/NIK, alamat, dan kontak.
-4. Staf menambahkan perusahaan.
-5. Staf mengatur profil pajak perusahaan.
-6. Staf menugaskan konsultan.
-7. Status klien menjadi **Aktif** dan siap menerima engagement.
+1. Staf membuka menu **Klien**; halaman basis data menampilkan strip KPI, pencarian, filter, tabel, dan paginasi.
+2. Staf mempersempit daftar lewat pencarian, filter **Jenis**/**Status**, klik KPI, atau header kolom untuk mengurutkan.
+3. Staf menekan **Tambah klien**; form muncul di dialog tanpa berpindah halaman.
+4. Staf memilih jenis klien: **Individu** atau **Badan usaha**, lalu mengisi identitas, NPWP/NIK, alamat, dan kontak.
+5. Staf membuka detail dengan mengklik baris atau aksi **Lihat**; dialog menampilkan identitas, perusahaan, dan penugasan konsultan.
+6. Staf menambahkan perusahaan dan mengatur status PKP dari dialog detail.
+7. Staf menugaskan konsultan dari dialog detail.
+8. Status klien menjadi **Aktif** dan siap menerima engagement.
 
 ## Aturan bisnis
 
@@ -57,7 +58,7 @@ Mengelola identitas klien, perusahaan, cabang, dan penugasan konsultan sebagai f
 
 ## Data dan relasi
 
-Tabel: `clients`, `companies`, `branches`, `client_assignments`.
+Tabel: `clients`, `companies`, `client_assignments`.
 
 | Kolom | Tipe | Keterangan |
 | --- | --- | --- |
@@ -80,39 +81,56 @@ Tabel: `clients`, `companies`, `branches`, `client_assignments`.
 | GET | `/clients/{id}/companies` | Daftar perusahaan |
 | POST | `/companies` | Buat perusahaan |
 | PATCH | `/companies/{id}` | Ubah perusahaan |
-| GET | `/companies/{id}/branches` | Daftar cabang |
-| POST | `/companies/{id}/branches` | Buat cabang |
+| GET | `/companies/{id}` | Detail perusahaan |
+| POST | `/companies/{id}/archive` | Arsipkan perusahaan |
 | GET | `/clients/{id}/assignments` | Daftar penugasan |
 | POST | `/clients/{id}/assignments` | Tugaskan konsultan |
+| DELETE | `/clients/{id}/assignments/{assignmentId}` | Cabut penugasan |
 
 ## Komponen UI
 
+Mengikuti standar halaman berbasis data di `docs/DESIGN.md`.
+
 | Komponen | Teks Indonesia | Keterangan |
 | --- | --- | --- |
-| Tombol | Tambah klien | Aksi utama |
-| Tab | Identitas · Perusahaan · Penugasan · Riwayat | Halaman detail |
-| Field | Jenis klien | Individu / Badan usaha |
-| Field | NPWP / NIK | Sesuai jenis klien |
-| Badge | Aktif / Diarsipkan | Status klien |
-| Dialog | Arsipkan klien? | Konfirmasi dengan alasan |
+| Header halaman | Klien, Tambah klien | Judul dan aksi utama dalam satu baris `space-between` |
+| Strip KPI | Total klien, Klien aktif, Klien diarsipkan, Belum ditugaskan | Dapat diklik untuk memfilter |
+| Toolbar | Cari klien, Jenis, Status, Reset filter, Rapat/Lega | Pencarian dengan shortcut `/`, filter popover, pengaturan kolom |
+| Tabel | Kode klien, Nama klien, Jenis, NPWP, Konsultan, Status | Header sticky, kolom kode sticky kiri, aksi sticky kanan |
+| Paginasi | `1–25 dari N`, Baris | Ukuran halaman 25/50/100 |
+| Dialog | Tambah klien / Ubah data klien | Form di atas daftar, tanpa halaman terpisah |
+| Dialog | Detail klien | Bagian Identitas, Perusahaan, dan Penugasan konsultan |
+| Dialog | Arsipkan klien | Alasan pengarsipan wajib diisi |
+| Status | Aktif / Diarsipkan | Titik status + teks, tanpa pil |
+
+Semua bagian halaman memakai kit bersama di `components/data/` (`DataPageHeader`, `KpiStrip`, `DataToolbar`, `DataTable`, `DataPagination`, `FilterPopover`, `ColumnSettings`, `DensityToggle`, `EmptyState`, `StatusDot`, `RowActions`) dan primitif di `components/ui/` (`SearchField`, `IconButton`, `CopyButton`, `Checkbox`, `Textarea`). File `client-*.tsx` hanya berisi definisi kolom, pemetaan label, dan penyusunan data.
+
 
 ## Kriteria selesai
 
-- [ ] Klien individu dan badan dapat dibuat.
-- [ ] Satu klien dapat memiliki beberapa perusahaan.
-- [ ] NPWP/NIK tervalidasi formatnya.
-- [ ] Konsultan dapat ditugaskan dengan scope yang jelas.
-- [ ] Daftar klien hanya menampilkan data sesuai akses.
-- [ ] Perubahan tercatat di audit log.
+- [x] Klien individu dan badan dapat dibuat.
+- [x] Satu klien dapat memiliki beberapa perusahaan.
+- [x] NPWP/NIK tervalidasi formatnya.
+- [x] Konsultan dapat ditugaskan dengan scope yang jelas.
+- [x] Daftar klien hanya menampilkan data sesuai akses.
+- [x] Perubahan tercatat di audit log.
 
 ## Catatan teknis
 
 - Validasi NPWP 15 digit dan NIK 16 digit; format tampilan dipisah dari nilai simpan.
 - `assigned_consultant_id` bersifat informatif; otorisasi tetap memakai `client_assignments`.
 - Gunakan soft delete melalui `status = archived`.
+- Filter, pencarian, sorting, halaman, kepadatan, dan kolom tersembunyi disimpan di URL search params.
+- `GET /clients` menerima `status=all` dan `assigned=none`, serta mengembalikan `meta.summary` untuk strip KPI.
+- Daftar memakai halaman 25 baris secara default; kolom non-esensial disembunyikan pada layar sempit.
+- Semua feedback aksi (error, sukses, informasi) tampil sebagai toast; tidak ada pesan inline di form atau tabel.
+- Aksi utama memakai warna primary, bukan hitam.
+- Izin `client.assign` dan `client.scope.all` diberikan ke peran terkait melalui migrasi `0012_client_permissions.sql`.
+- Endpoint daftar perusahaan (`GET /companies`) wajib menyertakan parameter `client_id`.
 
 ## Referensi
 
 - `docs/PRD.md` — FR-01, BR-001, BR-002, BR-003, BR-013
+- `docs/DESIGN.md` — standar halaman berbasis data
 - `docs/ERD.md` — 3.2 Klien dan engagement
 - `docs/API.md` — 7.2 Klien dan perusahaan

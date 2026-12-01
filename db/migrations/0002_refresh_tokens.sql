@@ -1,5 +1,3 @@
--- 0002_refresh_tokens.sql
--- Refresh token dengan rotasi dan deteksi pemakaian ulang.
 
 CREATE TABLE IF NOT EXISTS refresh_tokens (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

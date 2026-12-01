@@ -54,11 +54,11 @@ const tones: Record<
     ),
   },
   info: {
-    wrapper: "border-blue-200 bg-blue-50 text-blue-700",
+    wrapper: "border-primary/20 bg-primary-soft text-primary",
     title: "Informasi",
     icon: (
       <svg
-        className="h-5 w-5 shrink-0 text-blue-500"
+        className="h-5 w-5 shrink-0 text-primary"
         viewBox="0 0 24 24"
         fill="none"
         stroke="currentColor"

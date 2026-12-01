@@ -19,6 +19,8 @@ export const PERMISSION_GROUPS = [
     items: [
       { code: "client.read", label: "Melihat klien" },
       { code: "client.write", label: "Mengelola klien" },
+      { code: "client.assign", label: "Menugaskan / mencabut konsultan" },
+      { code: "client.scope.all", label: "Melihat seluruh klien organisasi" },
       { code: "engagement.read", label: "Melihat engagement" },
       { code: "engagement.write", label: "Mengelola engagement" },
       { code: "document.read", label: "Melihat dokumen" },

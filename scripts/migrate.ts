@@ -4,9 +4,7 @@ import { Pool } from "pg";
 
 try {
   process.loadEnvFile?.(".env");
-} catch {
-  // .env tidak wajib ada di environment produksi.
-}
+} catch {}
 
 const databaseUrl = process.env.DATABASE_URL;
 if (!databaseUrl) {

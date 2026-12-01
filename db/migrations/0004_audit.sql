@@ -1,5 +1,3 @@
--- 0004_audit.sql
--- Audit log untuk aktivitas autentikasi dan perubahan penting.
 
 CREATE TABLE IF NOT EXISTS audit_logs (
   id bigserial PRIMARY KEY,

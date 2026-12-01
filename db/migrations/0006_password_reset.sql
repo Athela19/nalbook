@@ -1,5 +1,3 @@
--- 0006_password_reset.sql
--- Token OTP untuk reset kata sandi lewat email.
 
 CREATE TABLE IF NOT EXISTS password_reset_tokens (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

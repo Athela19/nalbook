@@ -200,10 +200,11 @@ OTP 6 digit berlaku 10 menit, maksimal 5 percobaan, dan seluruh sesi dicabut set
 | POST | `/companies` | Buat perusahaan |
 | GET | `/companies/{id}` | Detail perusahaan |
 | PATCH | `/companies/{id}` | Ubah perusahaan |
-| GET | `/companies/{id}/branches` | Daftar cabang |
-| POST | `/companies/{id}/branches` | Buat cabang |
+| POST | `/companies/{id}/archive` | Arsipkan perusahaan |
 | GET | `/clients/{id}/assignments` | Daftar penugasan |
 | POST | `/clients/{id}/assignments` | Tugaskan konsultan |
+| DELETE | `/clients/{id}/assignments/{assignmentId}` | Cabut penugasan |
+| GET | `/consultants` | Daftar pengguna yang dapat ditugaskan |
 
 ### 7.3 Engagement
 

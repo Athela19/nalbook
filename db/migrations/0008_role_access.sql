@@ -1,11 +1,7 @@
--- 0008_role_access.sql
--- Sederhanakan RBAC: izin disimpan sebagai jsonb di roles, user memiliki satu role.
--- Tabel permissions, role_permissions, dan user_roles dihapus setelah data dipindahkan.
 
 ALTER TABLE roles
   ADD COLUMN IF NOT EXISTS permissions jsonb NOT NULL DEFAULT '[]'::jsonb;
 
--- Pindahkan izin dari role_permissions ke roles.permissions.
 UPDATE roles r
 SET permissions = COALESCE(
   (
@@ -17,7 +13,6 @@ SET permissions = COALESCE(
   '[]'::jsonb
 );
 
--- Satu user satu role. Jika sebelumnya punya beberapa role, pilih yang paling tinggi.
 ALTER TABLE users
   ADD COLUMN IF NOT EXISTS role_id uuid;
 
@@ -48,7 +43,6 @@ ALTER TABLE users
 CREATE INDEX IF NOT EXISTS users_role_idx ON users (role_id);
 CREATE INDEX IF NOT EXISTS roles_permissions_gin ON roles USING gin (permissions);
 
--- Role bersifat global untuk satu organisasi; organization_id tidak diperlukan lagi.
 ALTER TABLE roles DROP CONSTRAINT IF EXISTS roles_organization_code_unique;
 ALTER TABLE roles DROP COLUMN IF EXISTS organization_id;
 ALTER TABLE roles ADD CONSTRAINT roles_code_unique UNIQUE (code);

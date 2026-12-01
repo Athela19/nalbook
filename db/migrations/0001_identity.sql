@@ -1,5 +1,3 @@
--- 0001_identity.sql
--- Fondasi identitas, akses, dan sesi.
 
 CREATE TABLE IF NOT EXISTS organizations (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

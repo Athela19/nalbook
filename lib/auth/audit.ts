@@ -9,9 +9,21 @@ export type AuditInput = {
   entityType?: string;
   entityId?: string;
   changes?: Record<string, unknown>;
+  before?: unknown;
+  after?: unknown;
+  maskFields?: string[];
   ip?: string | null;
   requestId?: string | null;
 };
+
+function maskSnapshot(value: unknown, fields: string[]): unknown {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+  const masked: Record<string, unknown> = { ...(value as Record<string, unknown>) };
+  for (const field of fields) {
+    if (field in masked) masked[field] = "***MASKED***";
+  }
+  return masked;
+}
 
 export function writeAudit(input: AuditInput, client?: PoolClient) {
   const sql = `
@@ -19,13 +31,23 @@ export function writeAudit(input: AuditInput, client?: PoolClient) {
       (organization_id, user_id, action, entity_type, entity_id, changes, ip, request_id)
     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
   `;
+  const maskFields = input.maskFields ?? [];
+  const snapshot = {
+    ...(input.before !== undefined
+      ? { before: maskSnapshot(input.before, maskFields) }
+      : {}),
+    ...(input.after !== undefined
+      ? { after: maskSnapshot(input.after, maskFields) }
+      : {}),
+    ...input.changes,
+  };
   const params = [
     input.organizationId ?? null,
     input.userId ?? null,
     input.action,
     input.entityType ?? null,
     input.entityId ?? null,
-    input.changes ? JSON.stringify(input.changes) : null,
+    Object.keys(snapshot).length > 0 ? JSON.stringify(snapshot) : null,
     input.ip ?? null,
     input.requestId ?? null,
   ];

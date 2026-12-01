@@ -1,5 +1,3 @@
--- 0007_password_reset_users.sql
--- State OTP reset kata sandi disimpan langsung di users; tabel token terpisah dihapus.
 
 ALTER TABLE users
   ADD COLUMN IF NOT EXISTS reset_otp_hash text,
@@ -20,7 +18,6 @@ BEGIN
   END IF;
 END $$;
 
--- Bawa OTP aktif terakhir ke users sebelum tabel lama dihapus.
 DO $$
 BEGIN
   IF to_regclass('public.password_reset_tokens') IS NOT NULL THEN

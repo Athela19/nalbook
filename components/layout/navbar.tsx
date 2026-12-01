@@ -27,7 +27,7 @@ function getInitials(name?: string, email?: string): string {
   const words = (name ?? "").trim().split(/\s+/).filter(Boolean);
 
   if (words.length >= 2) {
-    return (words[0][0] + words[1][0]).toUpperCase(); // Muhamad Syarif -> MS
+    return (words[0][0] + words[1][0]).toUpperCase();
   }
   if (words.length === 1) {
     return words[0][0].toUpperCase();
@@ -39,7 +39,6 @@ export function Navbar({ userName, userEmail, roles = [], className = "" }: Navb
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  // Tutup dropdown saat klik di luar atau tekan Escape
   useEffect(() => {
     if (!open) return;
 
@@ -77,7 +76,7 @@ export function Navbar({ userName, userEmail, roles = [], className = "" }: Navb
           aria-expanded={open}
           className="flex items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-zinc-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400"
         >
-          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-900 text-sm font-semibold text-white">
+          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-semibold text-white">
             {initials}
           </div>
 

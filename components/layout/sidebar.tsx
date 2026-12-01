@@ -62,13 +62,13 @@ export function Sidebar({ currentPath = "", className = "" }: SidebarProps) {
                 aria-current={isActive ? "page" : undefined}
                 className={`group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
                   isActive
-                    ? "bg-blue-50 text-blue-700"
+                    ? "bg-primary-soft text-primary"
                     : "text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900"
                 }`}
               >
                 <Icon
                   className={`h-5 w-5 shrink-0 ${
-                    isActive ? "text-blue-700" : "text-zinc-400 group-hover:text-zinc-600"
+                    isActive ? "text-primary" : "text-zinc-400 group-hover:text-zinc-600"
                   }`}
                   strokeWidth={1.5}
                 />

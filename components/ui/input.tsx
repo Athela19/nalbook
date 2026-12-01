@@ -8,14 +8,12 @@ type InputProps = InputHTMLAttributes<HTMLInputElement> & {
   id: string;
   label: string;
   hint?: string;
-  error?: string;
 };
 
 export function Input({
   id,
   label,
   hint,
-  error,
   type = "text",
   className = "",
   ...props
@@ -33,8 +31,7 @@ export function Input({
         <input
           id={id}
           type={currentType}
-          aria-invalid={error ? true : undefined}
-          className={`w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 outline-none transition focus:border-blue-600 focus:ring-2 focus:ring-blue-100 ${
+          className={`w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 outline-none transition focus:border-primary focus:ring-2 focus:ring-primary-soft ${
             isPassword ? "pr-10" : ""
           } ${className}`.trim()}
           {...props}
@@ -55,7 +52,6 @@ export function Input({
         ) : null}
       </div>
       {hint ? <p className="text-xs text-zinc-500">{hint}</p> : null}
-      {error ? <p className="text-xs text-red-600">{error}</p> : null}
     </div>
   );
 }

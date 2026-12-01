@@ -97,7 +97,6 @@ export async function deleteRoleAction(
   _prevState: RoleFormState,
   _formData: FormData,
 ): Promise<RoleFormState> {
-  // Parameter state dan formData dibutuhkan oleh useActionState.
   void _prevState;
   void _formData;
   const actor = await requireActor();

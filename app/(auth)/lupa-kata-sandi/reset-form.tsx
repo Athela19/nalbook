@@ -80,7 +80,7 @@ export function ResetForm() {
 
         <p className="text-center text-sm text-zinc-600">
           Ingat kata sandi?{" "}
-          <Link href="/masuk" className="font-medium text-blue-700 hover:underline">
+          <Link href="/masuk" className="font-medium text-primary hover:underline">
             Kembali ke halaman masuk
           </Link>
         </p>
@@ -136,7 +136,7 @@ export function ResetForm() {
         </form>
 
         <p className="text-center text-sm text-zinc-600">
-          <Link href="/masuk" className="font-medium text-blue-700 hover:underline">
+          <Link href="/masuk" className="font-medium text-primary hover:underline">
             Kembali ke halaman masuk
           </Link>
         </p>
@@ -186,7 +186,7 @@ export function ResetForm() {
       </form>
 
       <p className="text-center text-sm text-zinc-600">
-        <Link href="/masuk" className="font-medium text-blue-700 hover:underline">
+        <Link href="/masuk" className="font-medium text-primary hover:underline">
           Kembali ke halaman masuk
         </Link>
       </p>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/alert";
 import { PERMISSION_GROUPS } from "@/lib/auth/permissions";
@@ -111,15 +112,14 @@ export function RoleForm({ role }: RoleFormProps) {
                     key={item.code}
                     className="flex items-start gap-2 text-sm text-zinc-700"
                   >
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       name="permissions"
                       value={item.code}
                       defaultChecked={
                         isSuperAdmin || role?.permissions.includes(item.code)
                       }
                       disabled={isSuperAdmin}
-                      className="mt-0.5 h-4 w-4 rounded border-zinc-300 text-blue-700 focus:ring-blue-500"
+                      className="mt-0.5"
                     />
                     <span>
                       {item.label}

@@ -12,10 +12,9 @@ export const metadata: Metadata = {
 export default function NotFound() {
   return (
     <main className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-zinc-50 px-4 py-12">
-      {/* Dekorasi latar */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_50%_at_50%_0%,theme(colors.blue.100/0.7),transparent)]"
+        className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60%_50%_at_50%_0%,theme(colors.primary-soft/0.7),transparent)]"
       />
       <div
         aria-hidden
@@ -28,11 +27,11 @@ export default function NotFound() {
         <div className="relative mt-12 flex w-fit items-center justify-center">
           <span
             aria-hidden
-            className="select-none bg-gradient-to-b from-blue-600 to-blue-800 bg-clip-text text-8xl font-extrabold tracking-tighter text-transparent sm:text-9xl"
+            className="select-none bg-gradient-to-b from-primary to-primary-hover bg-clip-text text-8xl font-extrabold tracking-tighter text-transparent sm:text-9xl"
           >
             404
           </span>
-          <span className="absolute -right-5 -top-2 flex h-11 w-11 items-center justify-center rounded-full bg-blue-50 text-blue-700 ring-4 ring-zinc-50">
+          <span className="absolute -right-5 -top-2 flex h-11 w-11 items-center justify-center rounded-full bg-primary-soft text-primary ring-4 ring-zinc-50">
             <FileQuestion aria-hidden className="h-5 w-5" />
           </span>
         </div>
@@ -47,7 +46,7 @@ export default function NotFound() {
 
         <Link
           href="/"
-          className="mt-8 inline-flex items-center justify-center gap-2 rounded-lg bg-blue-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+          className="mt-8 inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-primary-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           <ArrowLeft aria-hidden className="h-4 w-4" />
           Kembali ke beranda
@@ -57,7 +56,7 @@ export default function NotFound() {
           Masih butuh bantuan?{" "}
           <WhatsAppLink
             message="Halo Admin nalbook, saya tidak menemukan halaman yang saya cari."
-            className="font-medium text-blue-700 hover:underline"
+            className="font-medium text-primary hover:underline"
           >
             Hubungi admin via WhatsApp
           </WhatsAppLink>

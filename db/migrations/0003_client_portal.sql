@@ -1,5 +1,3 @@
--- 0003_client_portal.sql
--- Fondasi klien dan akun portal. Perusahaan, cabang, dan engagement menyusul.
 
 CREATE TABLE IF NOT EXISTS clients (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -1,5 +1,3 @@
--- 0005_seed_identity.sql
--- Seed idempotent: organisasi, role, permission, dan akun admin awal.
 
 INSERT INTO organizations (id, name, code)
 VALUES ('7c0ab849-df3f-4f8f-bf0c-ea3a365209b3', 'nalbook', 'nalbook')
@@ -43,7 +41,6 @@ VALUES
   ('document.write', 'Mengelola dokumen')
 ON CONFLICT (code) DO NOTHING;
 
--- Admin awal. Password: Admin#12345! (wajib diganti sebelum production).
 INSERT INTO users (
   id, organization_id, name, email, password_hash, user_type, status,
   mfa_enabled, must_change_password
@@ -70,7 +67,6 @@ JOIN roles r ON r.organization_id = o.id AND r.code = 'super_admin'
 WHERE lower(u.email) = 'admin@nalbook.local'
 ON CONFLICT DO NOTHING;
 
--- Super Admin mendapat seluruh permission.
 INSERT INTO role_permissions (role_id, permission_id)
 SELECT r.id, p.id
 FROM roles r
@@ -79,7 +75,6 @@ CROSS JOIN permissions p
 WHERE r.code = 'super_admin'
 ON CONFLICT DO NOTHING;
 
--- Permission dasar untuk role lain.
 WITH mapping(role_code, permission_code) AS (VALUES
   ('director_partner', 'auth.me'),
   ('director_partner', 'auth.logout'),
