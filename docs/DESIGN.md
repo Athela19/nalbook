@@ -54,6 +54,15 @@ const UserList = () => {
 - Empty: gunakan teks yang jelas dan ikon yang relevan, hindari "No data" yang ambigu.
 - Error: sertakan kode error (jika ada), pesan yang mudah dipahami, dan tombol "Retry" atau "Hubungi Dukungan".
 
+## Halaman tidak ditemukan (404)
+
+Halaman 404 memakai `app/not-found.tsx` dan tampil untuk alamat yang tidak cocok dengan rute mana pun.
+
+- Latar `bg-zinc-50`, konten terpusat langsung di halaman tanpa `Card`, dengan lebar maksimal `max-w-md`.
+- Menampilkan logo nalbook, kode `404`, ikon, judul "Halaman tidak ditemukan", dan penjelasan singkat yang memberi tahu langkah berikutnya.
+- Aksi utama berupa tautan "Kembali ke beranda" menuju `/` (root akan mengarahkan sesuai status sesi).
+- Teks bantuan di bawah halaman mengarahkan user menghubungi admin melalui tautan WhatsApp (`NEXT_PUBLIC_WHATSAPP_NUMBER`) bila masih terkendala. Jika variabel belum diisi, teks tetap tampil tanpa tautan.
+
 ## Komponen dasar bersama
 
 Semua halaman memakai komponen yang sama agar tampilan konsisten.

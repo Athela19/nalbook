@@ -5,6 +5,7 @@ import { useActionState, useEffect } from "react";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { WhatsAppLink } from "@/components/ui/whatsapp-link";
 import { loginAction, type LoginState } from "./actions";
 
 export function LoginForm({ next }: { next?: string }) {
@@ -15,7 +16,25 @@ export function LoginForm({ next }: { next?: string }) {
   const { showToast } = useToast();
 
   useEffect(() => {
-    if (state.error) showToast(state.error, "error");
+    if (!state.error) return;
+
+    if (state.error.includes("Hubungi admin")) {
+      showToast(
+        <>
+          {state.error.replace("Hubungi admin.", "").trim()}{" "}
+          <WhatsAppLink
+            message="Halo Admin nalbook, akun saya tidak aktif dan saya butuh bantuan."
+            className="font-semibold underline"
+          >
+            Hubungi admin via WhatsApp
+          </WhatsAppLink>
+        </>,
+        "error",
+      );
+      return;
+    }
+
+    showToast(state.error, "error");
   }, [state, showToast]);
 
   return (

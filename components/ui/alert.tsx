@@ -131,12 +131,12 @@ export function Alert({
 
 type ToastItem = {
   id: number;
-  message: string;
+  message: ReactNode;
   tone: AlertTone;
 };
 
 type ToastContextValue = {
-  showToast: (message: string, tone?: AlertTone) => void;
+  showToast: (message: ReactNode, tone?: AlertTone) => void;
 };
 
 const ToastContext = createContext<ToastContextValue | null>(null);
@@ -151,7 +151,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const showToast = useCallback(
-    (message: string, tone: AlertTone = "info") => {
+    (message: ReactNode, tone: AlertTone = "info") => {
       const id = nextId.current;
       nextId.current += 1;
       setToasts((items) => [...items, { id, message, tone }]);

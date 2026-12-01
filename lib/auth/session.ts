@@ -246,7 +246,7 @@ export async function login(input: {
       });
       throw new AuthError(
         "ACCOUNT_INACTIVE",
-        "Akun Anda tidak aktif. Hubungi administrator.",
+        "Akun Anda tidak aktif. Hubungi admin.",
         403,
       );
     }
@@ -375,7 +375,7 @@ export async function refreshSession(input: {
       ]);
       await client.query("COMMIT");
       finished = true;
-      throw new AuthError("ACCOUNT_INACTIVE", "Akun Anda tidak aktif. Hubungi administrator.", 403);
+      throw new AuthError("ACCOUNT_INACTIVE", "Akun Anda tidak aktif. Hubungi admin.", 403);
     }
 
     const accessToken = generateToken(32);
