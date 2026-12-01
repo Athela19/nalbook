@@ -29,6 +29,8 @@ Ruang lingkup: aplikasi internal kantor konsultan pajak, banyak klien dan perusa
 | Testing | Vitest + Playwright | Unit/integration dan end-to-end |
 | Deployment | Node.js runtime, container | Kontrol penuh atas worker dan koneksi database |
 
+Catatan: dependency cache terpusat (Redis) tidak digunakan pada MVP ini; cache hanya ditambahkan bila dibutuhkan.
+
 Keputusan yang dapat ditinjau ulang: pilihan ORM, penyedia object storage, dan penyedia antrean. Perubahan wajib dicatat di dokumen ini.
 
 ## 3. Arsitektur
@@ -75,9 +77,8 @@ nalbook/
 │   │   ├── laporan/
 │   │   ├── dokumen/
 │   │   └── pengaturan/
-│   ├── (portal)/                # area klien
-│   │   ├── laporan/
-│   │   └── dokumen/
+│   ├── (pelaporan)              # SPT Tahunan OP/Badan
+│   ├── (portal/)                # area klien (tidak diimplementasikan MVP)
 │   └── api/v1/                  # Route Handlers
 ├── components/
 │   ├── ui/                      # komponen dasar
@@ -112,18 +113,17 @@ Aturan penamaan folder UI memakai Bahasa Indonesia; nama variabel, tipe, dan tab
 | Modul | Tanggung jawab | Tidak boleh |
 | --- | --- | --- |
 | `identity` | User, role, permission, sesi | Menghitung pajak |
-| `client` | Client, company, branch, assignment | Membuat jurnal |
-| `engagement` | Kontrak, ruang lingkup, penugasan | Mengubah status SPT |
-| `accounting` | COA, jurnal, buku besar, laporan keuangan | Menentukan tarif pajak |
-| `tax` | Aturan, kalkulasi, periode, bukti potong | Memposting jurnal langsung |
-| `fiscal` | Rekonsiliasi fiskal | Mengirim SPT |
-| `reporting` | SPT, rekap, status pelaporan | Menyimpan file dokumen |
+| `client` | Client, company, branch, assignment | Menghitung pajak |
+| `import` | Staging, validasi, posting Excel/CSV | Menentukan aturan pajak |
+| `fiscal_report` | Neraca & Laba Rugi, koreksi fiskal | Mengirim SPT |
+| `tax_engine` | Aturan pajak, kalkulasi, snapshot | Memposting jurnal |
+| `spt` | SPT Tahunan OP/Badan, status, BPE | Menyimpan file dokumen |
 | `document` | Metadata dan penyimpanan dokumen | Mengubah angka transaksi |
 | `workflow` | Review, approval, transisi status | Menghitung nominal |
 | `integration` | Adapter DJP/PJAP, job, log | Menentukan aturan pajak |
 | `audit` | Audit log dan riwayat | Menghapus data |
 
-Ketergantungan searah: `identity` → `client` → `engagement` → operasional (`accounting`, `tax`, `document`) → `fiscal` → `reporting` → `integration`. Modul hilir boleh membaca modul hulu lewat service; modul hulu tidak bergantung pada modul hilir.
+Ketergantungan searah: `identity` → `client` → `import` → `fiscal_report` → `tax_engine` → `spt` → `document` → `integration`. Modul hilir boleh membaca modul hulu lewat service; modul hulu tidak bergantung pada modul hilir.
 
 ## 6. Autentikasi, otorisasi, dan scope
 
@@ -199,14 +199,11 @@ Aturan:
 - Import tidak boleh membuat jurnal yang tidak seimbang.
 - Riwayat import dapat dilihat dan diunduh kembali.
 
-## 10. Portal klien
+## 10. Portal klien (tidak diimplementasikan MVP)
 
-- Rute terpisah dari area internal.
-- Klien hanya dapat melihat laporan yang sudah `Approved`/`Completed` dan dokumen yang ditandai dapat diakses klien.
-- Klien hanya dapat mengunggah dokumen pada kategori yang diizinkan.
-- Semua akses dan unduhan dicatat di audit log.
-- Tidak ada akses ke jurnal, aturan pajak, data klien lain, atau data internal kantor.
-- Unduhan memakai URL bertanda tangan dengan masa berlaku singkat.
+Portal klien dihapus dari scope MVP. Alur kerja ini dikelola oleh staff/konsultan di dalam aplikasi, dengan client hanya memberikan dokumen dan konfirmasi di luar sistem. Jika dibutuhkan di masa depan, fitur ini dapat ditambahkan pada versi berikutnya.
+
+Catatan: PRD §12 menyebutkan bahwa akses klien dan portal dilarang dalam versi ini.
 
 ## 11. Keamanan
 

@@ -112,31 +112,49 @@ Kita membutuhkan tiga lapisan:
 
 Contohnya, seorang Tax Consultant dapat memiliki permission untuk mengelola PPh 23, tetapi hanya untuk klien yang ditugaskan kepadanya.
 
-### **2.2 Approval workflow**
+### **2.2 Approval workflow — SPT Tahunan Orang Pribadi**
+
+Seluruh aktivitas SPT Tahunan dilakukan oleh staff/konsultan di dalam aplikasi. Client **tidak memiliki akun login**, tidak mengisi formulir, dan tidak mengoperasikan fitur apa pun di sistem. Client hanya memberikan informasi dan dokumen kepada staff, serta memberikan konfirmasi hasil penyusunan melalui kanal komunikasi di luar aplikasi (misalnya WhatsApp atau email).
 
 **1. Draft**
 
-Konsultan menyusun data dan perhitungan.
+Staff memilih client dan tahun pajak, lalu membuat draft SPT Tahunan Orang Pribadi. Sistem menghasilkan nomor referensi internal dan mencatat staff yang bertanggung jawab.
 
-**2. Submitted for Review**
+**2. Pengumpulan Dokumen**
 
-Pekerjaan dikirim kepada reviewer.
+Staff mengunggah dokumen yang diterima dari client ke Document Management (bukti potong, informasi penghasilan, harta, utang, dan lain-lain). Sistem mencatat jenis dokumen, tahun pajak, tanggal penerimaan, dan staff yang mengunggah.
 
-**3. Reviewed**
+**3. Validasi Kelengkapan Dokumen**
 
-Reviewer memeriksa hasil dan dokumen.
+Staff memeriksa kelengkapan informasi dan konsistensi dokumen. Jika ada kekurangan, staff menghubungi client untuk melengkapi atau memberikan klarifikasi.
 
-**4. Approved**
+**4. Input Data Perpajakan**
 
-Manager atau partner memberikan persetujuan.
+Staff menginput data wajib pajak, penghasilan, bukti potong, kredit pajak, harta, dan utang ke dalam draft SPT.
 
-**5. Submitted to DJP**
+**5. Perhitungan Pajak**
 
-Pelaporan dilakukan melalui mekanisme yang diotorisasi.
+Sistem menghitung pajak berdasarkan Tax Engine dan ketentuan perpajakan yang berlaku untuk tahun pajak tersebut. Hasil disimpan sebagai kalkulasi sementara.
 
-**6. Completed**
+**6. Pemeriksaan oleh Staff**
 
-Bukti penerimaan dan hasil pelaporan diarsipkan.
+Staff membandingkan data di sistem dengan dokumen asli. Jika ada kesalahan, staff melakukan koreksi dan menjalankan ulang perhitungan.
+
+**7. Review dan Persetujuan Supervisor**
+
+Supervisor memeriksa kelengkapan data, dokumen pendukung, klasifikasi penghasilan, dan hasil perhitungan. Jika perlu revisi, SPT dikembalikan kepada staff. Jika disetujui, status berubah menjadi menunggu konfirmasi client.
+
+**8. Konfirmasi Hasil ke Client**
+
+Staff menyampaikan ringkasan hasil penyusunan kepada client di luar aplikasi. Setelah client memberikan konfirmasi atau persetujuan, staff mencatat bukti konfirmasi tersebut ke dalam aplikasi.
+
+**9. Pelaporan ke DJP**
+
+Staff yang berwenang melakukan pelaporan melalui kanal resmi DJP. Sistem mencatat bahwa pelaporan sedang diproses. Jika berhasil, **Bukti Penerimaan Elektronik (BPE)** atau bukti penerimaan resmi disimpan di sistem. Sistem tidak boleh mengubah status menjadi berhasil dilaporkan sebelum bukti penerimaan valid tersimpan.
+
+**10. Pengarsipan dan Selesai**
+
+SPT final, BPE, dokumen pendukung, hasil perhitungan, bukti konfirmasi client, dan riwayat pemeriksaan diarsipkan. Status SPT diubah menjadi `Completed`.
 
 Status `Rejected` dan `Revision Required` juga harus tersedia sebagai transisi workflow.
 
@@ -479,40 +497,46 @@ Post Transaction
 Update Ledger & Tax Records
 ```
 
-**Process C — Pelaporan pajak**
+**Process C — Pelaporan SPT Tahunan (SPT OP / Badan)**
 
 ```
-Select Company & Tax Period
+Select Client & Tax Period
     |
     v
-Collect Tax Transactions
+Gather Documents from Client (via WhatsApp/Email)
     |
     v
-Validate Tax Data
+Staff Inputs Tax Data into Draft SPT
     |
     v
-Generate Tax Summary
+System Calculates PPh & Tax Obligations via Tax Engine
     |
     v
-Prepare Tax Return
+Staff Validates Against Source Documents
     |
     v
-Internal Review
+Review by Supervisor → Internal Approval
     |
     v
-Manager Approval
+Staff Sends Ringkasan to Client (out-of-app channel)
     |
     v
-Submit Through Authorized Channel
+Client Confirms / Rejects via Out-of-App App
     |
     v
-Store Submission Evidence
+Staff Submits through Authorized Channel (JDP/DJP)
     |
     v
+System Generates BPE (Bukti Penerimaan Elektronik) & Stores Evidence
+    |
+    v
+Status → Submitted → Accepted / Rejected
 Close Tax Period
 ```
 
-Catatan: proses posting transaksi dan pembentukan kewajiban pajak harus dikerjakan dalam satu batas konsistensi yang jelas. Untuk proses eksternal, gunakan transactional outbox agar transaksi internal tidak bergantung pada ketersediaan layanan DJP.
+Catatan: proses posting transaksi dan pembentukan kewajiban pajak harus dikerjakan dalam satu batas konsistensi yang jelas. Untuk proses eksternal, gunakan **transactional outbox** agar transaksi internal tidak bergantung pada ketersediaan layanan DJP.
+
+Proses ini dilakukan oleh **staff/konsultan**, bukan client. Client hanya memberikan dokumen dan konfirmasi di luar sistem.
 
 ## **4.3 Business scenarios**
 
@@ -769,21 +793,17 @@ Saya tidak merekomendasikan langsung mengimplementasikan seluruh 12 modul.
 
 MVP harus membuktikan bahwa satu siklus akuntansi dan perpajakan dapat berjalan secara benar.
 
-Prioritas MVP
+Prioritas MVP (terkait layanan **Lugali.Project JASA PELAPORAN KEUANGAN DAN PAJAK R**)
 
 | Modul          | Scope MVP                              |
 | -------------- | -------------------------------------- |
 | Identity       | Login, RBAC, permission                |
 | Client         | CRUD klien dan perusahaan              |
-| Engagement     | Assignment konsultan                   |
-| Accounting     | COA, jurnal, buku besar, trial balance |
-| Sales/Purchase | Invoice dasar                          |
-| Tax Engine     | Tax configuration dan perhitungan awal |
-| PPh            | PPh 21 dan PPh 23                      |
-| PPN            | Pajak keluaran dan masukan             |
-| Fiscal         | Koreksi fiskal dasar                   |
-| Reporting      | Laporan keuangan dan rekap pajak       |
-| Documents      | Upload dan arsip                       |
+| Import         | Upload Excel/CSV                       |
+| Fiscal Report | Neraca & Laba Rugi                     |
+| Tax Engine     | PPh OP & PPh BADAN (Final/22%)        |
+| SPT            | SPT Tahunan OP & BADAN                 |
+| Documents      | Upload dan arsip BPE                   |
 | Workflow       | Draft, review, approve                 |
 | Audit          | Riwayat perubahan                      |
 
@@ -795,14 +815,16 @@ Produk MVP dianggap memenuhi kebutuhan apabila:
 
 1. Admin dapat membuat klien dan perusahaan.
 2. Konsultan dapat ditugaskan untuk menangani klien.
-3. Staf dapat membuat transaksi akuntansi.
+3. Staf dapat membuat SPT Tahunan Orang Pribadi dan Badan (SPT OP/Badan) dari data input manual atau import Excel/CSV.
 4. Sistem menghasilkan jurnal yang seimbang.
-5. Sistem menghitung pajak berdasarkan aturan yang terversi.
+5. Sistem menghitung pajak (PPh OP, PPh BADAN) berdasarkan aturan terversi.
 6. Hasil pajak dapat ditelusuri ke transaksi sumber.
-7. Sistem dapat menghasilkan trial balance dan laporan keuangan.
+7. Sistem dapat menghasilkan trial balance dan laporan keuangan fiskal (Neraca & Laba Rugi).
 8. Sistem dapat membuat rekapitulasi pajak per periode.
-9. Reviewer dapat menyetujui atau mengembalikan pekerjaan.
-10. Seluruh perubahan penting dapat diaudit.
+9. Supervisor dapat menyetujui atau mengembalikan pekerjaan (maker-checker).
+10. Bukti penerimaan elektronik (BPE) tersimpan setelah pelaporan berhasil.
+11. Status SPT menjadi `Completed` setelah pengarsipan dan konfirmasi client.
+12. Setiap perubahan penting tercatat dalam audit log.
 
 # **10. Risiko dan keputusan desain**
 
@@ -848,14 +870,17 @@ Tiga keputusan berikut sudah final dan menjadi acuan seluruh dokumen.
 | -- | ---------- | --------- |
 | 1 | Bentuk klien yang dikelola | Individu dan badan usaha |
 | 2 | Sumber data transaksi akuntansi | Input manual dan import Excel/CSV |
-| 3 | Akses klien | Ya, portal klien terbatas |
+| 3 | Akses klien | Tidak ada akun/login klien di aplikasi |
 
 **Konsekuensi:**
 
 - Model data wajib membedakan `client_type` Individual dan Corporate.
 - Import Excel/CSV menjadi fitur inti, bukan tambahan; diperlukan staging, validasi, dan riwayat import.
-- Portal klien memerlukan autentikasi terpisah, pembatasan data per klien/perusahaan, serta audit akses. Detail ada di [ClientPortal](./feat/ClientPortal.md).
-- Klien tidak boleh mengubah data akuntansi atau perpajakan; hanya melihat laporan dan mengunggah dokumen yang diizinkan.
+- **Client tidak memiliki login ke aplikasi.** Semua aktivitas operasional (pembuatan SPT, input data, review, approve, pelaporan, dan arsip) dilakukan oleh staff/konsultan di dalam aplikasi. Client hanya memberikan dokumen dan konfirmasi di luar sistem (misalnya WhatsApp atau email).
+- Klien tidak boleh mengubah data akuntansi atau perpajakan.
 - Administrasi, review, dan persetujuan tetap di tangan kantor konsultan.
+- Portal klien dihapus dari scope MVP; fitur Client Portal tidak diimplementasikan.
+
+Perubahan keputusan ini dicatat di PRD versi ini (belum diimplementasikan di kode).
 
 **Catatan:** keputusan teknis ada di [TRD](./TRD.md), rancangan data ada di [ERD](./ERD.md), dan kontrak API ada di [API](./API.md).

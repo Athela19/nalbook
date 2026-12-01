@@ -368,7 +368,7 @@ Respons menyertakan `rule_version`, `input_snapshot`, `result_snapshot`, dan `ca
 | POST | `/fiscal/reconciliations/{id}/calculate` | Hitung penghasilan kena pajak |
 | POST | `/fiscal/reconciliations/{id}/approve` | Setujui rekonsiliasi |
 
-### 7.11 Pelaporan dan pengiriman
+### 7.11 Pelaporan dan pengiriman SPT
 
 | Method | Endpoint | Fungsi |
 | --- | --- | --- |
@@ -392,6 +392,20 @@ draft → prepared → reviewed → approved → submitted → accepted | reject
 ```
 
 `submitted` dan `accepted` adalah status berbeda dan wajib memiliki bukti masing-masing.
+
+#### 7.11.1 Pembuatan ID Billing & BPE
+
+| Method | Endpoint | Fungsi |
+| --- | --- | --- |
+| POST | `/tax/returns/{id}/billing-id` | Buat ID Billing untuk SPT |
+| POST | `/tax/returns/{id}/submit` | Kirim SPT dengan ID Billing ke DJP |
+| GET | `/tax/returns/{id}/bpe` | Ambil BPE / bukti penerimaan elektronik |
+
+Aturan:
+
+- Setiap SPT Tahunan OP/BADAN wajib memiliki ID Billing sebelum dikirim ke DJP.
+- `submit` wajib idempotency dan memakai outbox.
+- BPE disimpan sebagai dokumen setelah pelaporan berhasil; status `Completed` hanya setelah BPE valid.
 
 ### 7.12 Dokumen
 
@@ -443,20 +457,6 @@ draft → prepared → reviewed → approved → submitted → accepted | reject
 | GET | `/integrations/jobs` | Daftar job |
 | GET | `/integrations/jobs/{id}` | Detail job |
 | POST | `/integrations/jobs/{id}/retry` | Ulangi job gagal |
-
-### 7.16 Portal klien
-
-| Method | Endpoint | Fungsi |
-| --- | --- | --- |
-| GET | `/portal/me` | Profil klien |
-| GET | `/portal/companies` | Perusahaan yang dapat diakses |
-| GET | `/portal/reports` | Laporan yang sudah disetujui |
-| GET | `/portal/reports/{id}/download` | Unduh laporan |
-| GET | `/portal/documents` | Dokumen yang dibagikan |
-| POST | `/portal/documents` | Unggah dokumen |
-| GET | `/portal/downloads/{id}` | URL unduhan bertanda tangan |
-
-Portal hanya mengembalikan data dengan `visibility = client` dan status laporan `approved` atau `completed`.
 
 ## 8. Keamanan akses
 
