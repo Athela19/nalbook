@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { ShieldCheck } from "lucide-react";
 import { LogoSystem } from "@/components/ui/logo";
 import { Card } from "@/components/ui/card";
@@ -22,6 +23,8 @@ export default async function VerifikasiMfaPage({
 }: {
   searchParams: Promise<{ next?: string | string[] }>;
 }) {
+  await connection();
+
   const token = await readMfaChallengeCookie();
   const state = await getMfaChallengeState(token);
 
