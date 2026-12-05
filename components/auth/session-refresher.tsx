@@ -22,11 +22,21 @@ export function SessionRefresher() {
         }
 
         const body = (await response.json().catch(() => null)) as
-          | { data?: { mfaRequired?: boolean } }
+          | {
+              data?: {
+                mfaRequired?: boolean;
+                user?: { mustChangePassword?: boolean };
+              };
+            }
           | null;
 
         if (body?.data?.mfaRequired) {
           router.replace("/masuk/verifikasi");
+          return;
+        }
+
+        if (body?.data?.user?.mustChangePassword) {
+          router.replace("/profile/kata-sandi");
         }
       } catch {
         router.replace("/masuk?expired=1");

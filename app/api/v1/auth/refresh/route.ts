@@ -67,7 +67,10 @@ export async function GET(request: Request) {
     }
 
     await setAuthCookies(result.tokens);
-    return NextResponse.redirect(new URL("/dasbor", request.url));
+    const target = result.user.mustChangePassword
+      ? "/profile/kata-sandi"
+      : "/dasbor";
+    return NextResponse.redirect(new URL(target, request.url));
   } catch {
     await clearAuthCookies();
     await clearMfaChallengeCookie();

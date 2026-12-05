@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { ShieldCheck, ShieldOff, UserRound } from "lucide-react";
+import Link from "next/link";
+import { KeyRound, ShieldCheck, ShieldOff, UserRound } from "lucide-react";
 import { SessionRefresher } from "@/components/auth/session-refresher";
 import { ToastOnMount } from "@/components/auth/toast-on-mount";
 import { AppShell } from "@/components/layout/appshell";
@@ -21,6 +22,7 @@ export const metadata: Metadata = {
 const savedMessages: Record<string, string> = {
   "mfa-enabled": "MFA berhasil diaktifkan.",
   "mfa-disabled": "MFA berhasil dinonaktifkan.",
+  "password-changed": "Kata sandi berhasil diperbarui.",
 };
 
 export default async function ProfilePage({
@@ -67,6 +69,31 @@ export default async function ProfilePage({
                 Peran: {user.roles.join(", ") || "Belum ada peran"}
               </p>
             </div>
+          </div>
+        </Card>
+
+        <Card className="p-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-zinc-700">
+                <KeyRound className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-semibold text-zinc-900">
+                  Kata sandi
+                </h3>
+                <p className="mt-1 text-sm text-zinc-600">
+                  Ubah kata sandi secara berkala dan gunakan kata sandi yang
+                  kuat.
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/profile/kata-sandi"
+              className="inline-flex items-center justify-center rounded-md border border-zinc-200 bg-white px-3 py-2 text-sm font-medium text-zinc-700 transition hover:bg-zinc-50"
+            >
+              Ubah kata sandi
+            </Link>
           </div>
         </Card>
 

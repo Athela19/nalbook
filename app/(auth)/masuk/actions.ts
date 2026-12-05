@@ -46,8 +46,9 @@ export async function loginAction(
       mfaRequired = true;
     } else {
       await setAuthCookies(result.tokens);
-      destination =
-        next ?? (result.user.userType === "client" ? "/portal" : "/dasbor");
+      destination = result.user.mustChangePassword
+        ? "/profile/kata-sandi"
+        : next ?? (result.user.userType === "client" ? "/portal" : "/dasbor");
     }
   } catch (error) {
     if (error instanceof AuthError) return { error: error.message };

@@ -2,7 +2,7 @@
 
 Status: draft
 Modul PRD: FR-12
-Terakhir diperbarui: 2026-12-01
+Terakhir diperbarui: 2026-12-05
 
 ## Tujuan
 
@@ -69,6 +69,7 @@ Tabel: `tax_returns`, `audit_logs`.
 ## Catatan teknis
 
 - Transisi divalidasi di service layer, bukan UI.
+- Sebelum menyimpan keputusan approval, panggil `assertSeparatedApproval(makerId, checkerId)` dari `lib/auth/separation.ts` agar penyusun tidak menyetujui pekerjaannya sendiri.
 
 ## Referensi
 

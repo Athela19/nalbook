@@ -153,11 +153,12 @@ Perilaku:
 | Method | Endpoint | Fungsi |
 | --- | --- | --- |
 | POST | `/api/v1/auth/login` | Masuk. Wajib header `Idempotency-Key`. Sukses menyetel cookie `access_token` + `refresh_token` (HttpOnly). Jika MFA wajib, mengembalikan `mfaRequired: true` dan menyetel cookie tantangan `nalbook_mfa`. |
-| POST | `/api/v1/auth/refresh` | Rotasi refresh token. Jika MFA wajib, mengembalikan `mfaRequired: true` dan menyetel cookie tantangan. |
+| POST | `/api/v1/auth/refresh` | Rotasi refresh token. Jika sesi belum lolos MFA atau peran baru mewajibkan MFA, mengembalikan `mfaRequired: true` dan menyetel cookie tantangan. |
 | GET | `/api/v1/auth/me` | Profil dan permission user berdasarkan access token cookie |
 | POST | `/api/v1/auth/logout` | Cabut sesi dan clear cookie. Idempoten; header `Idempotency-Key` tidak wajib. |
 | POST | `/api/v1/auth/password/forgot` | Kirim OTP reset kata sandi ke email |
 | POST | `/api/v1/auth/password/reset` | Verifikasi OTP dan simpan kata sandi baru |
+| POST | `/api/v1/auth/password/change` | Ubah kata sandi pengguna yang sedang masuk (kata sandi saat ini + kata sandi baru) |
 | POST | `/api/v1/auth/mfa/verify` | Verifikasi kode autentikator dari cookie tantangan, lalu set cookie sesi |
 | GET | `/api/v1/auth/mfa/setup` | Ambil atau buat secret + URI `otpauth://` untuk aktivasi MFA |
 | POST | `/api/v1/auth/mfa/enable` | Aktifkan MFA dengan verifikasi kode |
@@ -440,6 +441,8 @@ Aturan:
 | GET | `/calendar/workload` | Beban kerja konsultan |
 
 ### 7.14 Audit dan administrasi
+
+> Manajemen pengguna dan peran saat ini memakai Server Action di `/pengaturan/pengguna` dan `/pengaturan/peran`. Endpoint REST di bawah adalah rencana untuk modul administrasi.
 
 | Method | Endpoint | Fungsi |
 | --- | --- | --- |

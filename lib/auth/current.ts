@@ -24,9 +24,15 @@ export async function requireUser() {
   return user;
 }
 
-export async function requireInternalUser() {
+export async function requireInternalUserForPasswordChange() {
   const user = await requireUser();
   if (user.userType !== "internal") redirect("/portal");
+  return user;
+}
+
+export async function requireInternalUser() {
+  const user = await requireInternalUserForPasswordChange();
+  if (user.mustChangePassword) redirect("/profile/kata-sandi");
   return user;
 }
 

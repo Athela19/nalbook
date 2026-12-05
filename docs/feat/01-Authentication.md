@@ -13,8 +13,9 @@ Menyediakan autentikasi user (Admin, Konsultan, Reviewer) dengan sesi cookie, OT
 **Termasuk:**
 - Login / logout.
 - Reset kata sandi (OTP 6 digit ke email).
+- Ubah kata sandi, termasuk kewajiban ganti kata sandi saat pertama kali masuk.
 - Manajemen sesi (cookie HttpOnly, Secure, SameSite=Lax).
-- Role assignment dan pemisahan tugas (maker ≠ checker untuk approval).
+- Role assignment. Pemisahan tugas (maker ≠ checker) ditegakkan di modul approval (fitur 09).
 - Multi-factor authentication (MFA) TOTP wajib untuk role approval/administrasi.
 - Idempotency key pada operasi login; logout bersifat idempoten alami.
 - Manajemen pengguna (CRUD, assign role, aktivasi/nonaktivasi).
@@ -36,21 +37,23 @@ Menyediakan autentikasi user (Admin, Konsultan, Reviewer) dengan sesi cookie, OT
 
 1. **Login** — POST `/api/v1/auth/login` → jika MFA wajib, server menyetel cookie tantangan dan pengguna diarahkan ke `/masuk/verifikasi`.
 2. **Verifikasi MFA** — POST `/api/v1/auth/mfa/verify` dengan kode 6 digit. Jika pengguna wajib MFA tetapi belum punya secret, halaman verifikasi menawarkan setup terlebih dahulu.
-3. **Refresh** — POST `/api/v1/auth/refresh`. Jika MFA wajib, server mengembalikan `mfaRequired: true` dan pengguna diarahkan ke halaman verifikasi.
-4. **Role** — GET `/api/v1/roles`, PUT `/api/v1/roles/{id}/permissions`.
-5. **Reset OTP** — POST `/api/v1/auth/password/forgot`, POST `/api/v1/auth/password/reset`.
-6. **MFA profil** — halaman `/profile` dan `/profile/mfa` memakai Server Action untuk menyiapkan, mengaktifkan, dan menonaktifkan MFA.
-7. **Manajemen pengguna** — halaman `/pengaturan/pengguna` memakai Server Action (bukan endpoint REST) untuk tambah, ubah, assign peran, dan aktivasi/nonaktivasi.
+3. **Ubah kata sandi wajib** — setelah login/MFA, pengguna dengan `must_change_password` diarahkan ke `/profile/kata-sandi` sebelum dapat membuka halaman internal lain.
+4. **Refresh** — POST `/api/v1/auth/refresh`. MFA hanya diminta bila sesi belum lolos verifikasi MFA atau peran pengguna baru mewajibkan MFA.
+5. **Role** — halaman `/pengaturan/peran` memakai Server Action untuk membuat, mengubah, dan menghapus peran beserta permission-nya.
+6. **Reset OTP** — POST `/api/v1/auth/password/forgot`, POST `/api/v1/auth/password/reset`.
+7. **MFA profil** — halaman `/profile` dan `/profile/mfa` memakai Server Action untuk menyiapkan, mengaktifkan, dan menonaktifkan MFA.
+8. **Manajemen pengguna** — halaman `/pengaturan/pengguna` memakai Server Action (bukan endpoint REST) untuk tambah, ubah, assign peran, dan aktivasi/nonaktivasi.
 
 ## Aturan bisnis
 
 - Setiap user memiliki satu role (`users.role_id`).
 - Sesi dapat dicabut; perubahan role berlaku pada permintaan berikutnya.
 - MFA wajib untuk role dengan akses approval dan administrasi (`tax.approve`, `report.approve`, `user.manage`, `role.manage`).
-- Kredensial tidak disimpan teks; hash argon2id dan secret manager.
+- Kata sandi di-hash argon2id. Secret TOTP dienkripsi AES-256-GCM dengan kunci turunan `AUTH_SECRET`.
+- Pengguna baru wajib mengganti kata sandi saat pertama kali masuk; halaman internal lain tidak dapat dibuka sebelum kata sandi diganti.
 - Login melalui API wajib menyertakan `Idempotency-Key`. Key yang sama dengan payload sama tidak membuat sesi duplikat; sesi lama dicabut dan sesi baru dibuat. Key yang sama dengan payload berbeda menghasilkan `409 CONFLICT`.
 - Logout bersifat idempoten alami: sesi yang sudah dicabut tidak diubah atau diaudit ulang.
-- Aksi approval wajib memisahkan maker dan checker (pengguna yang menyusun tidak boleh menyetujui transaksi yang sama). Helper `assertSeparatedApproval` tersedia untuk modul approval.
+- Aksi approval wajib memisahkan maker dan checker. Penegakan dilakukan di modul approval (fitur 09) memakai helper `assertSeparatedApproval`.
 
 ## Data dan relasi
 
@@ -69,6 +72,7 @@ Tabel: `users`, `roles`, `sessions`, `refresh_tokens`, `client_users`, `clients`
 | POST | `/api/v1/auth/logout` | Cabut sesi |
 | POST | `/api/v1/auth/password/forgot` | Kirim OTP |
 | POST | `/api/v1/auth/password/reset` | Verifikasi OTP & simpan kata sandi baru |
+| POST | `/api/v1/auth/password/change` | Ubah kata sandi pengguna yang sedang masuk |
 | POST | `/api/v1/auth/mfa/verify` | Verifikasi kode MFA dan buat sesi |
 | GET | `/api/v1/auth/mfa/setup` | Ambil/buat secret dan URI TOTP |
 | POST | `/api/v1/auth/mfa/enable` | Aktifkan MFA dengan verifikasi kode |
@@ -81,6 +85,7 @@ Tabel: `users`, `roles`, `sessions`, `refresh_tokens`, `client_users`, `clients`
 | Menu | Autentikasi | Login, Logout, Lupa Kata Sandi |
 | Halaman | Verifikasi MFA | Input kode autentikator; setup saat pertama kali |
 | Halaman | Profil | Info akun, status MFA, aktifkan/nonaktifkan MFA |
+| Halaman | Ubah Kata Sandi | Ganti kata sandi; wajib saat pertama kali masuk |
 | Menu | Pengguna | Daftar, tambah, ubah, assign peran, aktivasi/nonaktivasi |
 | Dialog | Kirim OTP | Form email |
 | Alert | Toast | Error/Success |
@@ -92,19 +97,26 @@ Tabel: `users`, `roles`, `sessions`, `refresh_tokens`, `client_users`, `clients`
 - [x] Sesi otomatis di-refresh.
 - [x] Perubahan role berlaku pada permintaan berikutnya.
 - [x] MFA TOTP: endpoint verifikasi tantangan, setup/enable/disable, UI verifikasi login, dan pengaturan MFA di profil tersedia. Pengguna dengan peran wajib MFA yang belum punya secret dapat menyiapkan MFA saat verifikasi login.
+- [x] Ubah kata sandi: halaman `/profile/kata-sandi` dan endpoint `POST /api/v1/auth/password/change`. Pengguna baru wajib mengganti kata sandi sebelum membuka halaman internal lain.
 - [x] Idempotency key: header `Idempotency-Key` wajib pada login API; key yang sama dengan payload sama tidak membuat sesi duplikat, sedangkan payload berbeda menghasilkan `409`. Logout idempoten karena sesi yang sudah dicabut tidak diubah/diaudit ulang.
-- [x] Maker-checker: helper `assertSeparatedApproval` tersedia dan siap dipakai modul approval. Belum ada transaksi approval di fitur ini, sehingga penegakan dilakukan saat modul approval (fitur 09) dibangun.
 - [x] Manajemen pengguna: daftar, tambah, ubah, assign peran, dan aktivasi/nonaktivasi tersedia di `/pengaturan/pengguna`.
+
+## Ketergantungan
+
+- Penegakan maker-checker dilakukan di fitur 09 (Workflow) memakai helper `assertSeparatedApproval` dari `lib/auth/separation.ts`.
 
 ## Catatan teknis
 
-- Simpan request_id di log setiap login, termasuk `mfa_login_success` dan `mfa_enabled`.
-- Login/refresh mengembalikan `mfaRequired: true` dan cookie tantangan (`nalbook_mfa`, 5 menit) bila pengguna wajib MFA.
+- Simpan request_id di log setiap login, termasuk `mfa_login_success`, `mfa_enabled`, dan `password_changed`.
+- Login mengembalikan `mfaRequired: true` dan cookie tantangan (`nalbook_mfa`, 5 menit) bila pengguna wajib MFA.
+- Refresh hanya meminta MFA bila sesi belum lolos verifikasi (`sessions.mfa_verified = false`) atau peran pengguna baru mewajibkan MFA. Saat tantangan dibuat, refresh token lama dipakai dan sesi lama dicabut agar tidak menumpuk.
 - Halaman `/masuk/verifikasi` membaca cookie tantangan. Jika MFA belum pernah disiapkan, pengguna dapat membuat secret TOTP lalu mengaktifkannya dengan kode 6 digit pada alur yang sama.
+- Secret TOTP disimpan terenkripsi AES-256-GCM di `users.mfa_secret`; secret lama yang masih teks biasa dienkripsi ulang saat setup, aktivasi, atau verifikasi berikutnya.
 - Secret TOTP ditampilkan sebagai teks dan URI `otpauth://` yang dapat disalin; tidak ada dependency QR tambahan.
 - MFA wajib untuk `tax.approve`, `report.approve`, `user.manage`, dan `role.manage`. Pengguna dengan peran tersebut tidak dapat menonaktifkan MFA.
+- Pengguna dengan `must_change_password = true` diarahkan ke `/profile/kata-sandi` dan tidak dapat membuka halaman internal lain sampai kata sandi diganti.
 - Idempotency login disimpan pada `sessions.idempotency_key_hash` dan `idempotency_payload_hash` (migrasi `0013_auth_hardening.sql`). Sesi lama pada replay key yang sama dicabut sebelum sesi baru dibuat.
-- Helper `assertSeparatedApproval` disediakan untuk modul approval berikutnya.
+- Penanda `sessions.mfa_verified` ditambahkan oleh migrasi `0014_session_mfa_verified.sql`.
 
 ## Referensi
 

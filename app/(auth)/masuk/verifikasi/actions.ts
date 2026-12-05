@@ -66,9 +66,10 @@ export async function verifyMfaAction(
     await setAuthCookies(result.tokens);
     await clearMfaChallengeCookie();
 
-    destination =
-      safeNext(formData.get("next")) ??
-      (result.user.userType === "client" ? "/portal" : "/dasbor");
+    destination = result.user.mustChangePassword
+      ? "/profile/kata-sandi"
+      : safeNext(formData.get("next")) ??
+        (result.user.userType === "client" ? "/portal" : "/dasbor");
   } catch (error) {
     if (error instanceof AuthError) return { error: error.message };
     console.error("Verifikasi MFA gagal:", error);

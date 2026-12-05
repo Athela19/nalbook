@@ -9,6 +9,11 @@ import {
   readMfaChallenge,
 } from "@/lib/auth/mfa";
 import { verifyPassword } from "@/lib/auth/password";
+import {
+  decryptSecret,
+  encryptSecret,
+  isEncryptedSecret,
+} from "@/lib/auth/secret";
 import { verifyTotp } from "@/lib/auth/totp";
 import {
   absoluteTtlDays,
@@ -131,6 +136,7 @@ async function createSession(
   user: UserRow,
   meta: { ip?: string | null; userAgent?: string | null },
   idempotency?: IdempotencyInput | null,
+  mfaVerified = false,
 ): Promise<SessionTokens> {
   const accessToken = generateToken(32);
   const refreshToken = generateToken(48);
@@ -143,8 +149,8 @@ async function createSession(
     `
       INSERT INTO sessions
         (user_id, access_token_hash, access_expires_at, absolute_expires_at, ip, user_agent, last_seen_at,
-         idempotency_key_hash, idempotency_payload_hash)
-      VALUES ($1, $2, $3, $4, $5, $6, now(), $7, $8)
+         idempotency_key_hash, idempotency_payload_hash, mfa_verified)
+      VALUES ($1, $2, $3, $4, $5, $6, now(), $7, $8, $9)
       RETURNING id
     `,
     [
@@ -156,6 +162,7 @@ async function createSession(
       meta.userAgent ?? null,
       idempotency?.keyHash ?? null,
       idempotency?.payloadHash ?? null,
+      mfaVerified,
     ],
   );
 
@@ -528,7 +535,8 @@ export async function verifyMfaLogin(input: {
       );
     }
 
-    if (!user.mfa_secret) {
+    const secret = user.mfa_secret ? decryptSecret(user.mfa_secret) : null;
+    if (!secret) {
       await client.query("ROLLBACK");
       finished = true;
       throw new AuthError(
@@ -538,7 +546,7 @@ export async function verifyMfaLogin(input: {
       );
     }
 
-    if (!verifyTotp(user.mfa_secret, input.code)) {
+    if (!verifyTotp(secret, input.code)) {
       await client.query("ROLLBACK");
       finished = true;
       throw new AuthError(
@@ -546,6 +554,13 @@ export async function verifyMfaLogin(input: {
         "Kode autentikator salah. Periksa waktu perangkat Anda lalu coba lagi.",
         400,
       );
+    }
+
+    if (user.mfa_secret && !isEncryptedSecret(user.mfa_secret)) {
+      await client.query("UPDATE users SET mfa_secret = $2 WHERE id = $1", [
+        user.id,
+        encryptSecret(secret),
+      ]);
     }
 
     if (!user.mfa_enabled) {
@@ -567,7 +582,7 @@ export async function verifyMfaLogin(input: {
       );
     }
 
-    const tokens = await createSession(client, user, input);
+    const tokens = await createSession(client, user, input, null, true);
     await writeAudit(
       {
         organizationId: user.organization_id,
@@ -715,9 +730,11 @@ export async function refreshSession(input: {
       organization_id: string;
       revoked_at: Date | null;
       absolute_expires_at: Date;
+      mfa_verified: boolean;
     }>(
       `
-        SELECT s.id, s.user_id, s.organization_id, s.revoked_at, s.absolute_expires_at
+        SELECT s.id, s.user_id, s.organization_id, s.revoked_at, s.absolute_expires_at,
+               s.mfa_verified
         FROM sessions s
         WHERE s.id = $1
       `,
@@ -745,9 +762,24 @@ export async function refreshSession(input: {
       throw new AuthError("SESSION_NOT_FOUND", "Data pengguna tidak ditemukan.", 404);
     }
 
-    const mfaRequired = user.mfaEnabled || user.mfaRequired;
+    // Sesi yang dibuat lewat verifikasi MFA tidak perlu ditantang ulang pada
+    // setiap rotasi token. Tantangan hanya muncul bila MFA baru diaktifkan atau
+    // peran pengguna baru mewajibkan MFA.
+    const needsMfa = user.mfaEnabled
+      ? !sessionRow.mfa_verified
+      : user.mfaRequired;
 
-    if (mfaRequired) {
+    if (needsMfa) {
+      // Buang refresh token lama dan cabut sesinya agar tidak menumpuk saat
+      // pengguna menyelesaikan verifikasi MFA.
+      await client.query("UPDATE refresh_tokens SET used_at = now() WHERE id = $1", [
+        tokenRow.id,
+      ]);
+      await client.query(
+        "UPDATE sessions SET revoked_at = now() WHERE id = $1 AND revoked_at IS NULL",
+        [tokenRow.session_id],
+      );
+
       const challengeToken = createMfaChallenge(user.id);
       await setMfaChallengeCookie(challengeToken);
       await client.query("COMMIT");

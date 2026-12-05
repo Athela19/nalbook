@@ -51,3 +51,27 @@ export const resetPasswordFormSchema = resetPasswordSchema
     path: ["confirmPassword"],
     error: "Konfirmasi kata sandi tidak sama.",
   });
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z
+      .string()
+      .min(1, { error: "Kata sandi saat ini wajib diisi." }),
+    password: z
+      .string()
+      .min(8, { error: "Kata sandi baru minimal 8 karakter." })
+      .max(128, { error: "Kata sandi baru maksimal 128 karakter." }),
+    confirmPassword: z
+      .string()
+      .min(1, { error: "Konfirmasi kata sandi wajib diisi." }),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    path: ["confirmPassword"],
+    error: "Konfirmasi kata sandi tidak sama.",
+  })
+  .refine((data) => data.currentPassword !== data.password, {
+    path: ["password"],
+    error: "Kata sandi baru harus berbeda dari kata sandi saat ini.",
+  });
+
+export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;

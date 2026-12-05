@@ -4,6 +4,11 @@ import { query, withTransaction } from "@/lib/db";
 import { writeAudit } from "@/lib/auth/audit";
 import { AuthError } from "@/lib/auth/errors";
 import { verifyPassword } from "@/lib/auth/password";
+import {
+  decryptSecret,
+  encryptSecret,
+  isEncryptedSecret,
+} from "@/lib/auth/secret";
 import { generateTotpSecret, totpUri, verifyTotp } from "@/lib/auth/totp";
 import { signPayload, verifySignedPayload } from "@/lib/auth/token";
 
@@ -58,14 +63,13 @@ export async function getMfaState(userId: string, permissions: string[]) {
     [userId],
   );
   const row = result.rows[0];
+  const secret = row?.mfa_secret ? decryptSecret(row.mfa_secret) : null;
   return {
     enabled: row?.mfa_enabled ?? false,
-    secret: row?.mfa_secret ?? null,
+    secret,
     required: isMfaRequired(permissions),
     otpauthUri:
-      row?.mfa_secret && !row.mfa_enabled
-        ? totpUri(row.email, row.mfa_secret)
-        : null,
+      row && secret && !row.mfa_enabled ? totpUri(row.email, secret) : null,
   };
 }
 
@@ -85,12 +89,14 @@ export async function getMfaChallengeState(token: string | undefined) {
   const row = result.rows[0];
   if (!row || row.status !== "active") return null;
 
+  const secret = row.mfa_secret ? decryptSecret(row.mfa_secret) : null;
+
   return {
     userId,
     email: row.email,
     enabled: row.mfa_enabled,
-    secret: row.mfa_secret,
-    otpauthUri: row.mfa_secret ? totpUri(row.email, row.mfa_secret) : null,
+    secret,
+    otpauthUri: secret ? totpUri(row.email, secret) : null,
   };
 }
 
@@ -109,13 +115,22 @@ export async function startMfaSetup(userId: string) {
     // Pakai secret yang sudah menunggu verifikasi agar halaman dapat dimuat ulang
     // tanpa mengganti kode yang sudah dipindai pengguna.
     if (user.mfa_secret) {
-      return { secret: user.mfa_secret, uri: totpUri(user.email, user.mfa_secret) };
+      const secret = decryptSecret(user.mfa_secret);
+
+      if (!isEncryptedSecret(user.mfa_secret)) {
+        await client.query("UPDATE users SET mfa_secret = $2 WHERE id = $1", [
+          userId,
+          encryptSecret(secret),
+        ]);
+      }
+
+      return { secret, uri: totpUri(user.email, secret) };
     }
 
     const secret = generateTotpSecret();
     await client.query("UPDATE users SET mfa_secret = $2 WHERE id = $1", [
       userId,
-      secret,
+      encryptSecret(secret),
     ]);
     await writeAudit(
       {
@@ -136,7 +151,9 @@ export async function enableMfa(userId: string, code: string) {
   return withTransaction(async (client) => {
     const user = await lockUser(client, userId);
     if (user.mfa_enabled) return;
-    if (!user.mfa_secret || !verifyTotp(user.mfa_secret, code)) {
+
+    const secret = user.mfa_secret ? decryptSecret(user.mfa_secret) : null;
+    if (!secret || !verifyTotp(secret, code)) {
       throw new AuthError(
         "INVALID_MFA_CODE",
         "Kode autentikator salah. Periksa waktu perangkat Anda lalu coba lagi.",
@@ -145,8 +162,13 @@ export async function enableMfa(userId: string, code: string) {
     }
 
     await client.query(
-      "UPDATE users SET mfa_enabled = true WHERE id = $1",
-      [userId],
+      "UPDATE users SET mfa_enabled = true, mfa_secret = $2 WHERE id = $1",
+      [
+        userId,
+        user.mfa_secret && isEncryptedSecret(user.mfa_secret)
+          ? user.mfa_secret
+          : encryptSecret(secret),
+      ],
     );
     await writeAudit(
       {
@@ -167,7 +189,8 @@ export async function disableMfa(
 ) {
   return withTransaction(async (client) => {
     const user = await lockUser(client, userId);
-    if (!user.mfa_enabled || !user.mfa_secret) {
+    const secret = user.mfa_secret ? decryptSecret(user.mfa_secret) : null;
+    if (!user.mfa_enabled || !secret) {
       throw new AuthError("MFA_NOT_ENABLED", "MFA belum aktif pada akun Anda.", 400);
     }
 
@@ -175,7 +198,7 @@ export async function disableMfa(
     if (!validPassword) {
       throw new AuthError("INVALID_CREDENTIALS", "Kata sandi salah.", 400);
     }
-    if (!verifyTotp(user.mfa_secret, input.code)) {
+    if (!verifyTotp(secret, input.code)) {
       throw new AuthError(
         "INVALID_MFA_CODE",
         "Kode autentikator salah. Periksa waktu perangkat Anda lalu coba lagi.",
