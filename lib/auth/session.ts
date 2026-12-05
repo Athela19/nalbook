@@ -700,7 +700,6 @@ export async function refreshSession(input: {
   try {
     await client.query("BEGIN");
 
-    // Find the refresh token and its session
     const tokenResult = await client.query<{
       id: string;
       session_id: string;
@@ -723,7 +722,6 @@ export async function refreshSession(input: {
       throw new AuthError("INVALID_TOKEN", "Refresh token tidak valid atau telah expired.", 401);
     }
 
-    // Check if the session is still valid
     const sessionResult = await client.query<{
       id: string;
       user_id: string;
@@ -754,7 +752,6 @@ export async function refreshSession(input: {
       throw new AuthError("SESSION_REVOKED", "Sesi telah dicabut.", 401);
     }
 
-    // Get user with permissions
     const user = await getUserWithPermissionsBySessionId(client, tokenRow.session_id);
     if (!user) {
       await client.query("ROLLBACK");
@@ -788,13 +785,11 @@ export async function refreshSession(input: {
       return { mfaRequired: true, challengeToken };
     }
 
-    // Mark the old refresh token as used
     await client.query(
       "UPDATE refresh_tokens SET used_at = now() WHERE id = $1",
       [tokenRow.id],
     );
 
-    // Rotate tokens (new access + new refresh)
     const tokens = await rotateSessionTokens(
       client,
       tokenRow.session_id,
