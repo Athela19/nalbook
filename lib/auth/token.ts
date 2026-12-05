@@ -1,5 +1,5 @@
 import "server-only";
-import { createHmac, randomBytes } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 function secret() {
   const value = process.env.AUTH_SECRET;
@@ -13,6 +13,30 @@ export function generateToken(bytes = 32) {
 
 export function hashToken(token: string) {
   return createHmac("sha256", secret()).update(token).digest("hex");
+}
+
+export function signPayload(payload: string) {
+  const encoded = Buffer.from(payload).toString("base64url");
+  const signature = createHmac("sha256", secret())
+    .update(encoded)
+    .digest("base64url");
+  return `${encoded}.${signature}`;
+}
+
+export function verifySignedPayload(token: string) {
+  const [encoded, signature] = token.split(".");
+  if (!encoded || !signature) return null;
+
+  const expected = createHmac("sha256", secret())
+    .update(encoded)
+    .digest("base64url");
+  const given = Buffer.from(signature);
+  const wanted = Buffer.from(expected);
+  if (given.length !== wanted.length || !timingSafeEqual(given, wanted)) {
+    return null;
+  }
+
+  return Buffer.from(encoded, "base64url").toString("utf8");
 }
 
 export function accessTtlMinutes() {

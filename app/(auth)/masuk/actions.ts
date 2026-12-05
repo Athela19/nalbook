@@ -35,6 +35,12 @@ export async function loginAction(
       ...parsed.data,
       ...requestMeta(await headers()),
     });
+    if (result.mfaRequired) {
+      return {
+        error:
+          "Akun Anda memerlukan verifikasi dua faktor. Hubungi administrator untuk menyelesaikan pengaturan MFA.",
+      };
+    }
     await setAuthCookies(result.tokens);
     destination =
       safeNext(formData.get("next")) ??

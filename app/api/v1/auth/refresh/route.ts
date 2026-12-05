@@ -1,7 +1,13 @@
 import { NextResponse } from "next/server";
 import { AuthError } from "@/lib/auth/errors";
 import { refreshSession } from "@/lib/auth/session";
-import { clearAuthCookies, readAuthCookies, setAuthCookies } from "@/lib/auth/cookies";
+import {
+  clearAuthCookies,
+  clearMfaChallengeCookie,
+  readAuthCookies,
+  setAuthCookies,
+  setMfaChallengeCookie,
+} from "@/lib/auth/cookies";
 import { requestMeta } from "@/lib/auth/request";
 import { apiError, apiOk } from "@/lib/api/response";
 
@@ -16,11 +22,19 @@ async function rotate(request: Request) {
       refreshToken,
       ...requestMeta(request.headers),
     });
+
+    if ("mfaRequired" in result && result.mfaRequired) {
+      await clearAuthCookies();
+      await setMfaChallengeCookie(result.challengeToken);
+      return apiOk({ mfaRequired: true });
+    }
+
     await setAuthCookies(result.tokens);
     return apiOk({ user: result.user });
   } catch (error) {
     if (error instanceof AuthError) {
       await clearAuthCookies();
+      await clearMfaChallengeCookie();
       return apiError(error.code, error.message, error.status);
     }
     console.error("Refresh sesi gagal:", error);

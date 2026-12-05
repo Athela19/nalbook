@@ -1,4 +1,4 @@
-| Fitur | Modul PRD | Status | Dokumen |
+| Fitur | Modul PRD | Status | dokumen |
 | --- | --- | --- | --- |
 | 01 Authentication & User Management | Identity | in-progress | [01-Authentication.md](./01-Authentication.md) |
 | 02 Client & Company Management | FR-01, FR-02 | review | [02-ClientManagement.md](./02-ClientManagement.md) |

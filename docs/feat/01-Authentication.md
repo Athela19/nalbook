@@ -1,8 +1,8 @@
 # Authentication & User Management
 
-Status: draft
+Status: in-progress
 Modul PRD: FR-01 (Identity)
-Terakhir diperbarui: 2026-12-01
+Terakhir diperbarui: 2026-12-05
 
 ## Tujuan
 
@@ -15,6 +15,9 @@ Menyediakan autentikasi user (Admin, Konsultan, Reviewer) dengan sesi cookie, OT
 - Reset kata sandi (OTP 6 digit ke email).
 - Manajemen sesi (cookie HttpOnly, Secure, SameSite=Lax).
 - Role assignment dan pemisahan tugas (maker ≠ checker untuk approval).
+- Multi-factor authentication (MFA) TOTP wajib untuk role approval/administrasi.
+- Idempotency key pada operasi login & logout.
+- Manajemen pengguna (CRUD, assign role, aktivasi/nonaktivasi).
 
 **Tidak termasuk:**
 - Portal klien (fase 2/tunda).
@@ -40,8 +43,10 @@ Menyediakan autentikasi user (Admin, Konsultan, Reviewer) dengan sesi cookie, OT
 
 - Setiap user memiliki satu role (`users.role_id`).
 - Sesi dapat dicabut; perubahan role berlaku pada permintaan berikutnya.
-- MFA wajib untuk role dengan akses approval dan administrasi.
-- Kredensial tidak disimpan teks; menggunakan secret manager.
+- MFA wajib untuk role dengan akses approval dan administrasi (`tax.approve`, `report.approve`, `user.manage`, `role.manage`).
+- Kredensial tidak disimpan teks; hash argon2id dan secret manager.
+- Login & logout memerlukan `Idempotency-Key` agar request ganda tidak membuat duplikat sesi.
+- Aksi approval wajib memisahkan maker dan checker (pengguna yang menyusun tidak boleh menyetujui transaksi yang sama).
 
 ## Data dan relasi
 
@@ -71,15 +76,21 @@ Tabel: `users`, `roles`, `sessions`, `refresh_tokens`, `client_users`, `clients`
 
 ## Kriteria selesai
 
-- [ ] Login & logout berfungsi.
-- [ ] OTP 6 digit, 10 menit, max 5 percobaan.
-- [ ] Sesi otomatis di-refresh.
-- [ ] Perubahan role berlaku pada permintaan berikutnya.
+- [x] Login & logout berfungsi.
+- [x] OTP 6 digit, 10 menit, max 5 percobaan.
+- [x] Sesi otomatis di-refresh.
+- [x] Perubahan role berlaku pada permintaan berikutnya.
+- [ ] MFA TOTP: pustaka TOTP, kolom MFA, dan tantangan login/refresh tersedia. Endpoint verifikasi tantangan, setup/enable/disable, dan UI belum ada.
+- [ ] Idempotency key: kolom `sessions.idempotency_key_hash` dan `idempotency_payload_hash` serta parameter `createSession` tersedia. Header `Idempotency-Key` belum divalidasi/dipakai di route login/logout.
+- [ ] Maker-checker: helper `assertSeparatedApproval` tersedia. Belum dipakai di alur approval karena modul approval belum ada.
+- [ ] Manajemen pengguna (CRUD, assign role, aktivasi/nonaktivasi) belum ada di UI/pengendali data.
 
 ## Catatan teknis
 
 - Simpan request_id di log setiap login.
-- Idempotency key untuk POST login dan logout.
+- Login/refresh mengembalikan `mfaRequired: true` dan cookie tantangan bila pengguna wajib MFA. Tantangan belum dapat diselesaikan karena endpoint verifikasi OTP belum tersedia.
+- Kolom idempotency pada `sessions` dan parameter `createSession` sudah disiapkan, tetapi belum dihubungkan ke header permintaan.
+- Helper `assertSeparatedApproval` disediakan untuk modul approval berikutnya.
 
 ## Referensi
 

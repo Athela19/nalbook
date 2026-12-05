@@ -25,6 +25,11 @@ export async function POST(request: Request) {
       ...parsed.data,
       ...requestMeta(request.headers),
     });
+
+    if ("mfaRequired" in result && result.mfaRequired) {
+      return apiOk({ mfaRequired: true });
+    }
+
     await setAuthCookies(result.tokens);
     return apiOk({ user: result.user });
   } catch (error) {

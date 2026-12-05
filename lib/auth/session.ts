@@ -3,6 +3,7 @@ import type { PoolClient } from "pg";
 import { getClient, query } from "@/lib/db";
 import { countAudit, writeAudit } from "@/lib/auth/audit";
 import { AuthError } from "@/lib/auth/errors";
+import { isMfaRequired, createMfaChallenge } from "@/lib/auth/mfa";
 import { verifyPassword } from "@/lib/auth/password";
 import {
   absoluteTtlDays,
@@ -13,6 +14,7 @@ import {
   hashToken,
   refreshTtlDays,
 } from "@/lib/auth/token";
+import { setMfaChallengeCookie } from "@/lib/auth/cookies";
 
 export type AuthUser = {
   id: string;
@@ -21,6 +23,8 @@ export type AuthUser = {
   email: string;
   userType: "internal" | "client";
   mustChangePassword: boolean;
+  mfaEnabled: boolean;
+  mfaRequired: boolean;
   roles: string[];
   permissions: string[];
 };
@@ -41,7 +45,25 @@ type UserRow = {
   failed_login_attempts: number;
   locked_until: Date | null;
   must_change_password: boolean;
+  mfa_enabled: boolean;
 };
+
+type UserWithPermissionsRow = {
+  id: string;
+  organization_id: string;
+  name: string;
+  email: string;
+  user_type: "internal" | "client";
+  must_change_password: boolean;
+  mfa_enabled: boolean;
+  status: string;
+  role: string;
+  permissions: unknown;
+};
+
+type LoginResult =
+  | { mfaRequired: true; challengeToken: string }
+  | { mfaRequired: false; tokens: SessionTokens; user: AuthUser };
 
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCK_MINUTES = 15;
@@ -50,23 +72,35 @@ const IP_MAX_FAILURES = 20;
 
 export async function loadAccess(userId: string, client?: PoolClient) {
   const sql = `
-    SELECT r.code AS role, r.permissions
+    SELECT r.code AS role, r.permissions, u.mfa_enabled
     FROM users u
     JOIN roles r ON r.id = u.role_id
     WHERE u.id = $1
   `;
   const result = client ? await client.query(sql, [userId]) : await query(sql, [userId]);
   const row = result.rows[0] as
-    | { role: string; permissions: unknown }
+    | { role: string; permissions: unknown; mfa_enabled: boolean }
     | undefined;
 
-  if (!row) return { roles: [], permissions: [] };
+  if (!row) {
+    return {
+      roles: [],
+      permissions: [],
+      mfaEnabled: false,
+      mfaRequired: false,
+    };
+  }
 
   const permissions = Array.isArray(row.permissions)
     ? row.permissions.filter((item): item is string => typeof item === "string")
     : [];
 
-  return { roles: [row.role], permissions };
+  return {
+    roles: [row.role],
+    permissions,
+    mfaEnabled: row.mfa_enabled,
+    mfaRequired: isMfaRequired(permissions),
+  };
 }
 
 async function toAuthUser(row: UserRow, client?: PoolClient): Promise<AuthUser> {
@@ -82,10 +116,16 @@ async function toAuthUser(row: UserRow, client?: PoolClient): Promise<AuthUser> 
   };
 }
 
+type IdempotencyInput = {
+  keyHash: string;
+  payloadHash: string;
+};
+
 async function createSession(
   client: PoolClient,
   user: UserRow,
   meta: { ip?: string | null; userAgent?: string | null },
+  idempotency?: IdempotencyInput | null,
 ): Promise<SessionTokens> {
   const accessToken = generateToken(32);
   const refreshToken = generateToken(48);
@@ -97,8 +137,9 @@ async function createSession(
   const session = await client.query<{ id: string }>(
     `
       INSERT INTO sessions
-        (user_id, access_token_hash, access_expires_at, absolute_expires_at, ip, user_agent, last_seen_at)
-      VALUES ($1, $2, $3, $4, $5, $6, now())
+        (user_id, access_token_hash, access_expires_at, absolute_expires_at, ip, user_agent, last_seen_at,
+         idempotency_key_hash, idempotency_payload_hash)
+      VALUES ($1, $2, $3, $4, $5, $6, now(), $7, $8)
       RETURNING id
     `,
     [
@@ -108,6 +149,8 @@ async function createSession(
       absoluteExpiresAt,
       meta.ip ?? null,
       meta.userAgent ?? null,
+      idempotency?.keyHash ?? null,
+      idempotency?.payloadHash ?? null,
     ],
   );
 
@@ -117,6 +160,38 @@ async function createSession(
       VALUES ($1, $2, $3)
     `,
     [session.rows[0].id, hashToken(refreshToken), addDays(refreshTtlDays())],
+  );
+
+  return { accessToken, refreshToken };
+}
+
+async function rotateSessionTokens(
+  client: PoolClient,
+  sessionId: string,
+  absoluteExpiresAt: Date,
+): Promise<SessionTokens> {
+  const accessToken = generateToken(32);
+  const refreshToken = generateToken(48);
+  const accessExpiresAt = new Date(
+    Math.min(addMinutes(accessTtlMinutes()).getTime(), absoluteExpiresAt.getTime()),
+  );
+
+  await client.query(
+    `
+      UPDATE sessions
+      SET access_token_hash = $2,
+          access_expires_at = $3,
+          last_seen_at = now()
+      WHERE id = $1
+    `,
+    [sessionId, hashToken(accessToken), accessExpiresAt],
+  );
+  await client.query(
+    `
+      INSERT INTO refresh_tokens (session_id, token_hash, expires_at)
+      VALUES ($1, $2, $3)
+    `,
+    [sessionId, hashToken(refreshToken), addDays(refreshTtlDays())],
   );
 
   return { accessToken, refreshToken };
@@ -132,13 +207,63 @@ async function tooManyFailures(ip?: string | null) {
   return total >= IP_MAX_FAILURES;
 }
 
+async function getUserWithPermissionsBySessionId(
+  client: PoolClient,
+  sessionId: string,
+): Promise<{
+  id: string;
+  organizationId: string;
+  name: string;
+  email: string;
+  userType: "internal" | "client";
+  mustChangePassword: boolean;
+  mfaEnabled: boolean;
+  mfaRequired: boolean;
+  roles: string[];
+  permissions: string[];
+} | null> {
+  const result = await client.query<UserWithPermissionsRow>(
+    `
+      SELECT u.id, u.organization_id, u.name, u.email, u.user_type, u.must_change_password,
+             u.mfa_enabled, u.status, r.code AS role, r.permissions
+      FROM sessions s
+      JOIN users u ON u.id = s.user_id
+      JOIN roles r ON r.id = u.role_id
+      WHERE s.id = $1
+        AND u.status = 'active'
+      LIMIT 1
+    `,
+    [sessionId],
+  );
+  const row = result.rows[0];
+
+  if (!row) return null;
+
+  const permissions = Array.isArray(row.permissions)
+    ? row.permissions.filter((item): item is string => typeof item === "string")
+    : [];
+
+  return {
+    id: row.id,
+    organizationId: row.organization_id,
+    name: row.name,
+    email: row.email,
+    userType: row.user_type,
+    mustChangePassword: row.must_change_password,
+    mfaEnabled: row.mfa_enabled,
+    mfaRequired: isMfaRequired(permissions),
+    roles: [row.role],
+    permissions,
+  };
+}
+
 export async function login(input: {
   email: string;
   password: string;
   ip?: string | null;
   userAgent?: string | null;
   requestId?: string | null;
-}) {
+}): Promise<LoginResult> {
   if (await tooManyFailures(input.ip)) {
     throw new AuthError(
       "RATE_LIMITED",
@@ -155,7 +280,7 @@ export async function login(input: {
     const result = await client.query<UserRow>(
       `
         SELECT id, organization_id, name, email, password_hash, user_type, status,
-               failed_login_attempts, locked_until, must_change_password
+               failed_login_attempts, locked_until, must_change_password, mfa_enabled
         FROM users
         WHERE lower(email) = lower($1)
         LIMIT 1
@@ -262,6 +387,21 @@ export async function login(input: {
       [user.id],
     );
 
+    const access = await loadAccess(user.id, client);
+    const mfaRequired = access.mfaRequired || user.mfa_enabled;
+
+    if (mfaRequired) {
+      const challengeToken = createMfaChallenge(user.id);
+      await setMfaChallengeCookie(challengeToken);
+      await client.query("COMMIT");
+      finished = true;
+
+      return {
+        mfaRequired: true,
+        challengeToken,
+      };
+    }
+
     const tokens = await createSession(client, user, input);
     await writeAudit(
       {
@@ -279,176 +419,7 @@ export async function login(input: {
     await client.query("COMMIT");
     finished = true;
 
-    return { tokens, user: authUser };
-  } catch (error) {
-    if (!finished) await client.query("ROLLBACK");
-    throw error;
-  } finally {
-    client.release();
-  }
-}
-
-type RefreshRow = {
-  id: string;
-  session_id: string;
-  used_at: Date | null;
-  expires_at: Date;
-  revoked_at: Date | null;
-  absolute_expires_at: Date;
-  user_id: string;
-  organization_id: string;
-  name: string;
-  email: string;
-  user_type: "internal" | "client";
-  status: string;
-  must_change_password: boolean;
-};
-
-export async function refreshSession(input: {
-  refreshToken: string;
-  ip?: string | null;
-  userAgent?: string | null;
-  requestId?: string | null;
-}) {
-  const client = await getClient();
-  let finished = false;
-
-  try {
-    await client.query("BEGIN");
-    const result = await client.query<RefreshRow>(
-      `
-        SELECT rt.id, rt.session_id, rt.used_at, rt.expires_at,
-               s.revoked_at, s.absolute_expires_at,
-               u.id AS user_id, u.organization_id, u.name, u.email, u.user_type,
-               u.status, u.must_change_password
-        FROM refresh_tokens rt
-        JOIN sessions s ON s.id = rt.session_id
-        JOIN users u ON u.id = s.user_id
-        WHERE rt.token_hash = $1
-        LIMIT 1
-        FOR UPDATE OF rt, s
-      `,
-      [hashToken(input.refreshToken)],
-    );
-    const row = result.rows[0];
-
-    if (!row) {
-      await client.query("COMMIT");
-      finished = true;
-      throw new AuthError("INVALID_REFRESH_TOKEN", "Sesi tidak valid. Silakan masuk kembali.");
-    }
-
-    if (row.used_at || row.revoked_at) {
-      await client.query(
-        "UPDATE sessions SET revoked_at = COALESCE(revoked_at, now()) WHERE id = $1",
-        [row.session_id],
-      );
-      await writeAudit(
-        {
-          organizationId: row.organization_id,
-          userId: row.user_id,
-          action: "refresh_reuse_detected",
-          entityType: "session",
-          entityId: row.session_id,
-          ip: input.ip,
-          requestId: input.requestId,
-        },
-        client,
-      );
-      await client.query("COMMIT");
-      finished = true;
-      throw new AuthError("INVALID_REFRESH_TOKEN", "Sesi tidak valid. Silakan masuk kembali.");
-    }
-
-    if (row.expires_at.getTime() <= Date.now() || row.absolute_expires_at.getTime() <= Date.now()) {
-      await client.query("UPDATE sessions SET revoked_at = now() WHERE id = $1", [
-        row.session_id,
-      ]);
-      await client.query("COMMIT");
-      finished = true;
-      throw new AuthError("SESSION_EXPIRED", "Sesi sudah berakhir. Silakan masuk kembali.");
-    }
-
-    if (row.status !== "active") {
-      await client.query("UPDATE sessions SET revoked_at = now() WHERE id = $1", [
-        row.session_id,
-      ]);
-      await client.query("COMMIT");
-      finished = true;
-      throw new AuthError("ACCOUNT_INACTIVE", "Akun Anda tidak aktif. Hubungi admin.", 403);
-    }
-
-    const accessToken = generateToken(32);
-    const refreshToken = generateToken(48);
-    const accessExpiresAt = new Date(
-      Math.min(addMinutes(accessTtlMinutes()).getTime(), row.absolute_expires_at.getTime()),
-    );
-
-    const inserted = await client.query<{ id: string }>(
-      `
-        INSERT INTO refresh_tokens (session_id, token_hash, expires_at)
-        VALUES ($1, $2, $3)
-        RETURNING id
-      `,
-      [row.session_id, hashToken(refreshToken), addDays(refreshTtlDays())],
-    );
-
-    await client.query(
-      `
-        UPDATE refresh_tokens
-        SET used_at = now(), replaced_by_id = $2
-        WHERE id = $1
-      `,
-      [row.id, inserted.rows[0].id],
-    );
-
-    await client.query(
-      `
-        UPDATE sessions
-        SET access_token_hash = $2,
-            access_expires_at = $3,
-            last_seen_at = now()
-        WHERE id = $1
-      `,
-      [row.session_id, hashToken(accessToken), accessExpiresAt],
-    );
-
-    await writeAudit(
-      {
-        organizationId: row.organization_id,
-        userId: row.user_id,
-        action: "token_refresh",
-        entityType: "session",
-        entityId: row.session_id,
-        ip: input.ip,
-        requestId: input.requestId,
-      },
-      client,
-    );
-
-    const authUser = await toAuthUser(
-      {
-        id: row.user_id,
-        organization_id: row.organization_id,
-        name: row.name,
-        email: row.email,
-        password_hash: "",
-        user_type: row.user_type,
-        status: row.status,
-        failed_login_attempts: 0,
-        locked_until: null,
-        must_change_password: row.must_change_password,
-      },
-      client,
-    );
-
-    await client.query("COMMIT");
-    finished = true;
-
-    return {
-      tokens: { accessToken, refreshToken },
-      user: authUser,
-    };
+    return { mfaRequired: false, tokens, user: authUser };
   } catch (error) {
     if (!finished) await client.query("ROLLBACK");
     throw error;
@@ -484,6 +455,7 @@ export async function getSessionUser(accessToken: string): Promise<AuthUser | nu
   if (!row) return null;
 
   const access = await loadAccess(row.id);
+
   return {
     id: row.id,
     organizationId: row.organization_id,
@@ -507,7 +479,6 @@ export async function logout(input: {
   const result = await query<{ id: string; user_id: string; organization_id: string }>(
     `
       UPDATE sessions s
-      SET revoked_at = COALESCE(s.revoked_at, now())
       FROM users u
       WHERE s.user_id = u.id
         AND (
@@ -536,7 +507,143 @@ export async function logout(input: {
   }
 }
 
-export function revokeUserSessions(userId: string, client?: PoolClient) {
+export async function refreshSession(input: {
+  refreshToken: string;
+  ip?: string | null;
+  userAgent?: string | null;
+  requestId?: string | null;
+}): Promise<LoginResult> {
+  const client = await getClient();
+  let finished = false;
+
+  try {
+    await client.query("BEGIN");
+
+    // Find the refresh token and its session
+    const tokenResult = await client.query<{
+      id: string;
+      session_id: string;
+      token_hash: string;
+      expires_at: Date;
+    }>(
+      `
+        SELECT rt.id, rt.session_id, rt.token_hash, rt.expires_at
+        FROM refresh_tokens rt
+        WHERE rt.token_hash = $1
+          AND rt.expires_at > now()
+      `,
+      [hashToken(input.refreshToken)],
+    );
+
+    const tokenRow = tokenResult.rows[0];
+    if (!tokenRow) {
+      await client.query("ROLLBACK");
+      finished = true;
+      throw new AuthError("INVALID_TOKEN", "Refresh token tidak valid atau telah expired.", 401);
+    }
+
+    // Check if the session is still valid
+    const sessionResult = await client.query<{
+      id: string;
+      user_id: string;
+      organization_id: string;
+      revoked_at: Date | null;
+      absolute_expires_at: Date;
+    }>(
+      `
+        SELECT s.id, s.user_id, s.organization_id, s.revoked_at, s.absolute_expires_at
+        FROM sessions s
+        WHERE s.id = $1
+      `,
+      [tokenRow.session_id],
+    );
+
+    const sessionRow = sessionResult.rows[0];
+    if (!sessionRow) {
+      await client.query("ROLLBACK");
+      finished = true;
+      throw new AuthError("SESSION_NOT_FOUND", "Sesi tidak ditemukan.", 404);
+    }
+
+    if (sessionRow.revoked_at !== null) {
+      await client.query("ROLLBACK");
+      finished = true;
+      throw new AuthError("SESSION_REVOKED", "Sesi telah dicabut.", 401);
+    }
+
+    // Get user with permissions
+    const user = await getUserWithPermissionsBySessionId(client, tokenRow.session_id);
+    if (!user) {
+      await client.query("ROLLBACK");
+      finished = true;
+      throw new AuthError("SESSION_NOT_FOUND", "Data pengguna tidak ditemukan.", 404);
+    }
+
+    const mfaRequired = user.mfaEnabled || user.mfaRequired;
+
+    if (mfaRequired) {
+      const challengeToken = createMfaChallenge(user.id);
+      await setMfaChallengeCookie(challengeToken);
+      await client.query("COMMIT");
+      finished = true;
+
+      return { mfaRequired: true, challengeToken };
+    }
+
+    // Mark the old refresh token as used
+    await client.query(
+      "UPDATE refresh_tokens SET used_at = now() WHERE id = $1",
+      [tokenRow.id],
+    );
+
+    // Rotate tokens (new access + new refresh)
+    const tokens = await rotateSessionTokens(
+      client,
+      tokenRow.session_id,
+      sessionRow.absolute_expires_at,
+    );
+
+    await writeAudit(
+      {
+        organizationId: user.organizationId,
+        userId: user.id,
+        action: "token_refresh",
+        entityType: "session",
+        entityId: tokenRow.session_id,
+        ip: input.ip,
+        requestId: input.requestId,
+      },
+      client,
+    );
+
+    await client.query("COMMIT");
+    finished = true;
+
+    return {
+      mfaRequired: false,
+      tokens,
+      user: {
+        id: user.id,
+        organizationId: user.organizationId,
+        name: user.name,
+        email: user.email,
+        userType: user.userType,
+        mustChangePassword: user.mustChangePassword,
+        mfaEnabled: user.mfaEnabled,
+        mfaRequired: user.mfaRequired,
+        roles: user.roles,
+        permissions: user.permissions,
+      },
+    };
+  } catch (error) {
+    if (!finished) await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function revokeUserSessions(userId: string, client?: PoolClient) {
   const sql =
     "UPDATE sessions SET revoked_at = now() WHERE user_id = $1 AND revoked_at IS NULL";
   return client ? client.query(sql, [userId]) : query(sql, [userId]);

@@ -150,12 +150,19 @@ Perilaku:
 
 | Method | Endpoint | Fungsi |
 | --- | --- | --- |
-| POST | `/api/v1/auth/login` | Masuk (validasi kredensial, pembuatan session + refresh token, lockout) |
-| POST | `/api/v1/auth/refresh` | Rotasi refresh token (hanya jika token belum dipakai dan masih valid); mengembalikan pasangan token baru |
-| GET | `/api/v1/auth/me` | Profil dan permission user berdasarkan access token |
+| POST | `/api/v1/auth/login` | Masuk. Sukses menyetel cookie `access_token` + `refresh_token` (HttpOnly). Jika MFA wajib, mengembalikan `mfaRequired: true` dan menantang OTP autentikator. |
+| POST | `/api/v1/auth/refresh` | Rotasi refresh token. Jika MFA wajib, mengembalikan `mfaRequired: true`. |
+| GET | `/api/v1/auth/me` | Profil dan permission user berdasarkan access token cookie |
 | POST | `/api/v1/auth/logout` | Cabut sesi (revoke session dan clear cookie) |
 | POST | `/api/v1/auth/password/forgot` | Kirim OTP reset kata sandi ke email |
 | POST | `/api/v1/auth/password/reset` | Verifikasi OTP dan simpan kata sandi baru |
+| GET | `/api/v1/auth/mfa/setup` | **Rencana.** Generate secret + URI QR TOTP (untuk aktivasi MFA) |
+| POST | `/api/v1/auth/mfa/enable` | **Rencana.** Aktifkan MFA dengan verifikasi OTP |
+| DELETE | `/api/v1/auth/mfa` | **Rencana.** Nonaktifkan MFA (perlu kata sandi + OTP) |
+
+> Catatan status: endpoint MFA di atas serta endpoint verifikasi tantangan MFA belum diimplementasikan. Login/refresh hanya mengembalikan `mfaRequired: true` ketika MFA diperlukan. Kewajiban header `Idempotency-Key` pada login/logout juga belum diimplementasikan.
+
+Respons login menyimpan token dalam cookie dan mengembalikan objek `user` (tanpa token mentah).
 
 #### Reset kata sandi
 
