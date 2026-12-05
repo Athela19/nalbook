@@ -38,6 +38,7 @@ Menyediakan autentikasi user (Admin, Konsultan, Reviewer) dengan sesi cookie, OT
 2. **Refresh** — POST `/api/v1/auth/refresh`.
 3. **Role** — GET `/api/v1/roles`, PUT `/api/v1/roles/{id}/permissions`.
 4. **Reset OTP** — POST `/api/v1/auth/password/forgot`, POST `/api/v1/auth/password/reset`.
+5. **Manajemen pengguna** — halaman `/pengaturan/pengguna` memakai Server Action (bukan endpoint REST) untuk tambah, ubah, assign peran, dan aktivasi/nonaktivasi.
 
 ## Aturan bisnis
 
@@ -71,6 +72,7 @@ Tabel: `users`, `roles`, `sessions`, `refresh_tokens`, `client_users`, `clients`
 | Komponen | Teks Indonesia | Keterangan |
 | --- | --- | --- |
 | Menu | Autentikasi | Login, Logout, Lupa Kata Sandi |
+| Menu | Pengguna | Daftar, tambah, ubah, assign peran, aktivasi/nonaktivasi |
 | Dialog | Kirim OTP | Form email |
 | Alert | Toast | Error/Success |
 
@@ -83,7 +85,7 @@ Tabel: `users`, `roles`, `sessions`, `refresh_tokens`, `client_users`, `clients`
 - [ ] MFA TOTP: pustaka TOTP, kolom MFA, dan tantangan login/refresh tersedia. Endpoint verifikasi tantangan, setup/enable/disable, dan UI belum ada.
 - [ ] Idempotency key: kolom `sessions.idempotency_key_hash` dan `idempotency_payload_hash` serta parameter `createSession` tersedia. Header `Idempotency-Key` belum divalidasi/dipakai di route login/logout.
 - [ ] Maker-checker: helper `assertSeparatedApproval` tersedia. Belum dipakai di alur approval karena modul approval belum ada.
-- [ ] Manajemen pengguna (CRUD, assign role, aktivasi/nonaktivasi) belum ada di UI/pengendali data.
+- [x] Manajemen pengguna: daftar, tambah, ubah, assign peran, dan aktivasi/nonaktivasi tersedia di `/pengaturan/pengguna`.
 
 ## Catatan teknis
 
