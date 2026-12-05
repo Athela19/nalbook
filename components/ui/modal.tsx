@@ -50,7 +50,7 @@ export function Modal({ title, description, onClose, children, footer, size = "m
             type="button"
             onClick={onClose}
             aria-label="Tutup"
-            className="rounded-lg p-1.5 text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-700"
+            className="rounded-md p-1.5 text-zinc-400 transition hover:bg-zinc-100 hover:text-zinc-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
           >
             <X className="h-5 w-5" />
           </button>

@@ -6,6 +6,8 @@ const variants = {
   outline:
     "border border-zinc-200 bg-white text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900",
   ghost: "text-zinc-500 hover:bg-zinc-200 hover:text-zinc-900",
+  danger: "text-red-600 hover:bg-red-50",
+  success: "text-emerald-700 hover:bg-emerald-50",
 } as const;
 
 const sizes = {

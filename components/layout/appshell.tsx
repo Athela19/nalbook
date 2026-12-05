@@ -10,7 +10,7 @@ interface AppShellProps {
   roles?: string[];
 }
 
-export function Appshel({
+export function AppShell({
   children,
   currentPath = "",
   userName,
@@ -22,12 +22,10 @@ export function Appshel({
       <Sidebar currentPath={currentPath} className="hidden w-64 md:flex shrink-0" />
       <div className="flex flex-1 flex-col overflow-hidden">
         <Navbar userName={userName} userEmail={userEmail} roles={roles} />
-        <main className="flex-1 overflow-y-auto p-[2px]">
+        <main className="flex-1 overflow-hidden">
           {children}
         </main>
       </div>
     </div>
   );
 }
-
-export { Appshel as AppShell };

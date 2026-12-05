@@ -60,7 +60,7 @@ export function RoleForm({ role }: RoleFormProps) {
           <>
             <div className="space-y-2">
               <p className="block text-sm font-medium text-zinc-800">Kode peran</p>
-              <p className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2.5 font-mono text-sm text-zinc-600">
+              <p className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2.5 font-mono text-sm text-zinc-600">
                 {role.code}
               </p>
               <p className="text-xs text-zinc-500">
@@ -99,10 +99,7 @@ export function RoleForm({ role }: RoleFormProps) {
           ) : null}
 
           {PERMISSION_GROUPS.map((group) => (
-            <div
-              key={group.label}
-              className="rounded-lg border border-zinc-200 bg-white p-4"
-            >
+            <div key={group.label} className="border-t border-zinc-200 pt-4">
               <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-zinc-500">
                 {group.label}
               </p>

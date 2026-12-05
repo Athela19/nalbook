@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
+import { UserCheck, UserX } from "lucide-react";
+import { IconButton } from "@/components/ui/icon-button";
 import { useToast } from "@/components/ui/alert";
 import { setUserStatusAction, type UserFormState } from "./actions";
 
@@ -38,22 +39,19 @@ export function UserStatusToggle({
         if (!window.confirm(message)) event.preventDefault();
       }}
     >
-      <Button
+      <IconButton
         type="submit"
-        variant="secondary"
-        disabled={pending}
-        className={
+        icon={nextStatus === "inactive" ? UserX : UserCheck}
+        label={
           nextStatus === "inactive"
-            ? "text-red-600 hover:bg-red-50"
-            : "text-emerald-700 hover:bg-emerald-50"
+            ? `Nonaktifkan ${name}`
+            : `Aktifkan kembali ${name}`
         }
-      >
-        {pending
-          ? "Memproses..."
-          : nextStatus === "inactive"
-            ? "Nonaktifkan"
-            : "Aktifkan"}
-      </Button>
+        title={nextStatus === "inactive" ? "Nonaktifkan" : "Aktifkan"}
+        variant={nextStatus === "inactive" ? "danger" : "success"}
+        size="sm"
+        disabled={pending}
+      />
     </form>
   );
 }

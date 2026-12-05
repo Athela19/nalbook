@@ -1,6 +1,6 @@
 # Standar Desain UI
 
-Dokumen ini adalah acuan tampilan seluruh halaman nalbook. Halaman **Klien** (`app/(internal)/klien/`) menjadi implementasi acuan untuk halaman berbasis data.
+Dokumen ini adalah acuan tampilan seluruh halaman nalbook. Halaman **Klien** (`app/(internal)/klien/`) menjadi implementasi acuan untuk halaman berbasis data. Setiap menu daftar data yang sudah memiliki CRUD wajib mengikuti pola di dokumen ini; halaman form, detail, dan dasbor memakai pola `PageShell`; menu yang belum memiliki CRUD tetap memakai pola halaman dalam pengembangan.
 
 ## Prinsip umum
 
@@ -43,12 +43,12 @@ focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 foc
 
 ## Pola halaman berbasis data
 
-Urutan blok dari atas ke bawah: header, strip KPI, toolbar, tabel, footer paginasi. Halaman memakai `flex h-full flex-col`; hanya badan tabel yang menggulir (`flex-1 overflow-auto`), header dan footer tetap terlihat.
+Urutan blok dari atas ke bawah: header, strip KPI, toolbar, tabel, footer paginasi. Halaman memakai `flex h-full flex-col`; hanya badan tabel yang menggulir (`flex-1 overflow-auto`), header dan footer tetap terlihat. Pola ini wajib dipakai Klien, Pengguna, Peran & Izin, dan setiap daftar data berikutnya.
 
 ### Header halaman
 
 - Judul `text-xl font-semibold` dan satu baris deskripsi `text-sm text-zinc-600` di sisi kiri.
-- Sisi kanan: teks kecil "Diperbarui …", tombol ikon muat ulang, dan satu tombol utama (`bg-primary`).
+- Sisi kanan: teks kecil "Diperbarui …" bila halaman punya waktu sinkron, tombol ikon muat ulang bila data dapat dimuat ulang, dan satu tombol utama (`bg-primary`).
 - Judul dan tombol berada pada satu baris yang sejajar secara vertikal (`justify-between items-center`); pada layar sempit keduanya membungkus ke baris berikutnya.
 - Border bawah 1px.
 
@@ -111,18 +111,29 @@ Urutan blok dari atas ke bawah: header, strip KPI, toolbar, tabel, footer pagina
 
 Filter, pencarian, sorting, halaman, ukuran halaman, kepadatan, dan kolom tersembunyi disimpan di URL search params agar dapat dibagikan dan bertahan saat refresh. Nilai default tidak perlu ditulis ke URL.
 
+## Pola halaman detail, form, dan dasbor
+
+Halaman yang bukan daftar data tetap memakai header, gutter, dan garis yang sama. Gunakan `PageShell` dari `components/data/page-shell.tsx`.
+
+- `PageShell` menampilkan `DataPageHeader` di atas dan area konten yang menggulir sendiri.
+- Konten memakai gutter `px-6 py-6`; lebar isi dibatasi `max-w-2xl` untuk form, `max-w-3xl` untuk pengaturan akun, dan `max-w-5xl` untuk ringkasan.
+- Halaman turunan menampilkan tautan kembali di header melalui properti `back`, bukan tombol terpisah di dalam konten.
+- Bagian konten dipisahkan dengan `border-b border-zinc-200` dan jarak vertikal, bukan `Card`, bayangan, atau latar berwarna.
+- Form hanya memuat label, input, hint, dan aksi. Pesan validasi, error, dan sukses tetap lewat toast.
+- Halaman detail menampilkan data sebagai pasangan label dan nilai. Tidak memakai avatar, pil kategori, atau kartu ringkasan.
+- Dasbor hanya menampilkan informasi yang benar-benar tersedia. Jangan membuat angka KPI palsu atau kartu dekoratif.
+
 ## Komponen dasar bersama
 
 Semua halaman memakai komponen yang sama agar tampilan konsisten.
 
 | Komponen | Path | Kegunaan |
 | --- | --- | --- |
-| `Card` | `components/ui/card.tsx` | Wadah konten. Tidak dipakai pada halaman berbasis data. |
+| `Card` | `components/ui/card.tsx` | Wadah konten. Tidak dipakai pada menu internal. |
 | `Input` | `components/ui/input.tsx` | Label, input, dan hint |
 | `Select` | `components/ui/select.tsx` | Label, dropdown pilihan, dan hint |
 | `Textarea` | `components/ui/textarea.tsx` | Label, area teks, dan hint |
 | `Checkbox` | `components/ui/checkbox.tsx` | Kotak centang dengan warna primary |
-| `SearchInput` | `components/ui/search-input.tsx` | Kolom pencarian form dengan label, ikon, dan tombol bersihkan |
 | `SearchField` | `components/ui/search-field.tsx` | Pencarian toolbar dengan debounce dan shortcut `/` |
 | `IconButton` | `components/ui/icon-button.tsx` | Tombol ikon dengan `aria-label` wajib |
 | `CopyButton` | `components/ui/copy-button.tsx` | Tombol salin nilai singkat dengan umpan balik centang |
@@ -141,7 +152,7 @@ Header, KPI, toolbar, tabel, paginasi, dan aksinya juga wajib memakai komponen b
 
 | Komponen | Path | Kegunaan |
 | --- | --- | --- |
-| `DataPageHeader` | `components/data/page-header.tsx` | Judul, deskripsi, waktu sinkron, muat ulang, dan aksi utama |
+| `DataPageHeader` | `components/data/page-header.tsx` | Judul, deskripsi, waktu sinkron, muat ulang, aksi utama, dan tautan kembali |
 | `KpiStrip` | `components/data/kpi-strip.tsx` | Strip KPI yang dapat diklik sebagai filter |
 | `DataToolbar` | `components/data/data-toolbar.tsx` | Slot pencarian, filter, reset, dan aksi tampilan |
 | `FilterPopover` | `components/data/filter-popover.tsx` | Filter dengan beberapa pilihan centang |
@@ -152,8 +163,9 @@ Header, KPI, toolbar, tabel, paginasi, dan aksinya juga wajib memakai komponen b
 | `EmptyState` | `components/data/empty-state.tsx` | Pesan kosong dengan aksi opsional |
 | `StatusDot` | `components/data/status-dot.tsx` | Titik status + teks |
 | `RowActions` | `components/data/row-actions.tsx` | Menu aksi baris yang dapat dipakai ulang |
+| `PageShell` | `components/data/page-shell.tsx` | Header dan area konten untuk halaman form, detail, dan dasbor |
 
-Komponen khusus halaman hanya boleh berisi definisi kolom, pemetaan label, dan penyusunan data. Tampilan dasar tetap berasal dari kit bersama.
+Komponen khusus halaman hanya boleh berisi definisi kolom, pemetaan label, dan penyusunan data. Tampilan dasar tetap berasal dari kit bersama. `SearchInput` yang lama sudah dihapus; gunakan `SearchField` untuk pencarian toolbar.
 
 
 ## Halaman fitur dalam pengembangan
@@ -163,7 +175,19 @@ Menu yang belum memiliki CRUD menampilkan satu kartu pemberitahuan, bukan halama
 - Kartu berada di tengah area konten, lebar maksimal `max-w-md`, memakai `rounded-md border border-zinc-200 bg-white` tanpa bayangan.
 - Isi: ikon menu di dalam kotak `bg-primary-soft text-primary`, judul halaman, deskripsi singkat, dan label **Dalam pengembangan**.
 - Tidak ada aksi tambahan di dalam kartu. Setelah CRUD tersedia, halaman diganti dengan pola halaman berbasis data.
-- Berlaku untuk menu Perusahaan, Engagement, Pembukuan, Pajak, Laporan, Dokumen, Pengaturan, dan Profil sampai fiturnya tersedia.
+- Saat ini berlaku untuk menu Perusahaan, Engagement, Pembukuan, Pajak, Laporan, Dokumen, dan Pengaturan. Profil sudah memiliki halaman sehingga tidak memakai pola ini.
+
+## Kepatuhan menu yang sudah ada
+
+| Menu | Pola wajib |
+| --- | --- |
+| Dasbor | `PageShell` dan ringkasan akun tanpa kartu |
+| Klien | Halaman berbasis data, acuan implementasi |
+| Pengguna | Halaman berbasis data dengan KPI, pencarian, filter status, tabel, dan paginasi |
+| Peran & Izin | Halaman berbasis data dengan KPI, pencarian, filter pemakaian, tabel, dan paginasi |
+| Profil | `PageShell` dengan bagian terpisah garis, tanpa kartu |
+| Ubah kata sandi, Siapkan MFA | `PageShell` dan form tanpa kartu |
+| Perusahaan, Engagement, Pembukuan, Pajak, Laporan, Dokumen, Pengaturan | Halaman dalam pengembangan |
 
 ## Notifikasi (toast)
 

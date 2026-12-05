@@ -32,7 +32,7 @@ export function MfaSetupForm({
 
   return (
     <div className="space-y-5">
-      <div className="space-y-3 rounded-lg border border-zinc-200 bg-zinc-50 p-4 text-sm">
+      <div className="space-y-3 border-b border-zinc-200 pb-5 text-sm">
         <p className="font-medium text-zinc-800">
           Hubungkan aplikasi autentikator Anda.
         </p>
@@ -61,7 +61,7 @@ export function MfaSetupForm({
         ) : null}
       </div>
 
-      <form action={action} className="space-y-4">
+      <form action={action} noValidate className="space-y-4">
         <Input
           id="code"
           name="code"
@@ -93,7 +93,7 @@ export function MfaDisableForm() {
   }, [state, showToast]);
 
   return (
-    <form action={action} className="space-y-4">
+    <form action={action} noValidate className="space-y-4">
       <Input
         id="password"
         name="password"

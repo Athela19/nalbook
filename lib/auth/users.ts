@@ -4,9 +4,9 @@ import { AuthError } from "@/lib/auth/errors";
 import { hashPassword } from "@/lib/auth/password";
 import { query, withTransaction } from "@/lib/db";
 
-export type ManagedUserStatus = "active" | "inactive" | "locked";
+type ManagedUserStatus = "active" | "inactive" | "locked";
 
-export type ManagedUser = {
+type ManagedUser = {
   id: string;
   name: string;
   email: string;

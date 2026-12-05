@@ -1,6 +1,7 @@
 import type { SelectHTMLAttributes } from "react";
+import { FOCUS } from "./styles";
 
-export type SelectOption = {
+type SelectOption = {
   value: string;
   label: string;
 };
@@ -29,7 +30,7 @@ export function Select({
       </label>
       <select
         id={id}
-        className={`w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 outline-none transition focus:border-primary focus:ring-2 focus:ring-primary-soft ${className}`.trim()}
+        className={`w-full rounded-md border border-zinc-200 bg-white px-3 py-2.5 text-sm text-zinc-900 transition focus:outline-none ${FOCUS} ${className}`.trim()}
         {...props}
       >
         {placeholder !== undefined ? <option value="">{placeholder}</option> : null}

@@ -62,7 +62,7 @@ export function Sidebar({ currentPath = "", className = "" }: SidebarProps) {
                 key={href}
                 href={href}
                 aria-current={isActive ? "page" : undefined}
-                className={`group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
+                className={`group flex items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
                   isActive
                     ? "bg-primary-soft text-primary"
                     : "text-zinc-700 hover:bg-zinc-100 hover:text-zinc-900"

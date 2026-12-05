@@ -114,7 +114,7 @@ export function Navbar({ userName, userEmail, roles = [], className = "" }: Navb
               className="flex items-center gap-2 px-4 py-2 text-sm text-zinc-700 hover:bg-zinc-100"
             >
               <User className="h-4 w-4" />
-              Profile
+              Profil
             </Link>
 
             <form action={logoutAction}>

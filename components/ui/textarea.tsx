@@ -1,4 +1,5 @@
 import type { TextareaHTMLAttributes } from "react";
+import { FOCUS } from "./styles";
 
 type TextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement> & {
   id: string;
@@ -14,7 +15,7 @@ export function Textarea({ id, label, hint, className = "", ...props }: Textarea
       </label>
       <textarea
         id={id}
-        className={`w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-sm text-zinc-900 outline-none transition focus:border-primary focus:ring-2 focus:ring-primary-soft ${className}`.trim()}
+        className={`w-full rounded-md border border-zinc-200 bg-white px-3 py-2.5 text-sm text-zinc-900 transition focus:outline-none ${FOCUS} ${className}`.trim()}
         {...props}
       />
       {hint ? <p className="text-xs text-zinc-500">{hint}</p> : null}

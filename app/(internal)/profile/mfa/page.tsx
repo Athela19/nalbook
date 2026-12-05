@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowLeft, ShieldCheck } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { SessionRefresher } from "@/components/auth/session-refresher";
 import { AppShell } from "@/components/layout/appshell";
-import { Card } from "@/components/ui/card";
+import { PageShell } from "@/components/data/page-shell";
 import { requireInternalUser } from "@/lib/auth/current";
 import { getMfaState } from "@/lib/auth/mfa";
 import { MfaSetupForm } from "./mfa-forms";
@@ -30,38 +29,18 @@ export default async function SiapkanMfaPage() {
       roles={user.roles}
     >
       <SessionRefresher />
-      <div className="mx-auto max-w-2xl space-y-6">
-        <Link
-          href="/profile"
-          className="inline-flex items-center gap-2 text-sm font-medium text-zinc-600 hover:underline"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          Kembali ke profil
-        </Link>
-
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight text-zinc-900">
-            Siapkan MFA
-          </h2>
-          <p className="mt-1 text-sm text-zinc-600">
-            Lindungi akun Anda dengan kode autentikator 6 digit.
-          </p>
-        </div>
-
-        <Card className="p-6">
-          <div className="mb-5 flex items-start gap-3 rounded-lg border border-primary/20 bg-primary-soft p-3 text-sm text-primary">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0" />
-            <p>
-              Setelah MFA aktif, Anda akan diminta kode autentikator setiap kali
-              masuk dan saat sesi diperbarui.
-            </p>
-          </div>
-          <MfaSetupForm
-            secret={state.secret}
-            otpauthUri={state.otpauthUri}
-          />
-        </Card>
-      </div>
+      <PageShell
+        title="Siapkan MFA"
+        description="Lindungi akun Anda dengan kode autentikator 6 digit."
+        back={{ href: "/profile", label: "Kembali ke profil" }}
+      >
+        <p className="mb-6 flex items-start gap-2 text-sm text-zinc-600">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-primary" strokeWidth={2} />
+          Setelah MFA aktif, Anda akan diminta kode autentikator setiap kali masuk dan saat
+          sesi diperbarui.
+        </p>
+        <MfaSetupForm secret={state.secret} otpauthUri={state.otpauthUri} />
+      </PageShell>
     </AppShell>
   );
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { SessionRefresher } from "@/components/auth/session-refresher";
 import { AppShell } from "@/components/layout/appshell";
-import { Card } from "@/components/ui/card";
+import { PageShell } from "@/components/data/page-shell";
 import { requireInternalUser } from "@/lib/auth/current";
 
 export const instant = false;
@@ -27,23 +27,26 @@ export default async function DasborPage() {
   return (
     <AppShell currentPath="/dasbor" userName={user.name} userEmail={user.email} roles={user.roles}>
       <SessionRefresher />
-      <div className="mx-auto max-w-5xl">
-        <h2 className="text-2xl font-bold tracking-tight text-zinc-900 mb-6">Dasbor Utama</h2>
-        <Card className="p-6">
-          <p className="text-sm text-zinc-500">Selamat datang, {user.name}</p>
+      <PageShell
+        title="Dasbor"
+        description="Informasi akun dan akses Anda."
+        width="max-w-5xl"
+      >
+        <section className="border-b border-zinc-200 pb-6">
+          <p className="text-sm text-zinc-600">Selamat datang,</p>
+          <h2 className="mt-1 text-2xl font-semibold tracking-tight text-zinc-900">
+            {user.name}
+          </h2>
           <p className="mt-1 text-sm text-zinc-600">{user.email}</p>
-          <div className="mt-5 flex flex-wrap gap-2">
-            {user.roles.map((role) => (
-              <span
-                key={role}
-                className="rounded-full bg-primary-soft px-3 py-1 text-xs font-medium text-primary"
-              >
-                {roleLabels[role] ?? role}
-              </span>
-            ))}
-          </div>
-        </Card>
-      </div>
+        </section>
+
+        <section className="pt-6">
+          <h2 className="text-sm font-medium text-zinc-800">Peran Anda</h2>
+          <p className="mt-2 text-sm text-zinc-600">
+            {user.roles.map((role) => roleLabels[role] ?? role).join(" · ") || "Belum ada peran"}
+          </p>
+        </section>
+      </PageShell>
     </AppShell>
   );
 }

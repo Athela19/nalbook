@@ -23,7 +23,7 @@ export function ChangePasswordForm() {
   }, [state, showToast]);
 
   return (
-    <form action={action} className="space-y-4">
+    <form action={action} noValidate className="space-y-4">
       <Input
         id="currentPassword"
         name="currentPassword"
