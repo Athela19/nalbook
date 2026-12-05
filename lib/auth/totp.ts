@@ -63,10 +63,6 @@ export function generateTotpSecret() {
   return base32Encode(randomBytes(20));
 }
 
-export function totpCode(secret: string, step = Math.floor(Date.now() / 30_000)) {
-  return codeAtStep(secret, step);
-}
-
 export function verifyTotp(secret: string, code: string) {
   const normalized = code.replace(/\s+/g, "");
   if (!/^\d{6}$/.test(normalized)) return false;

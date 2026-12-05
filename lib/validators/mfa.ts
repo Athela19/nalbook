@@ -11,6 +11,3 @@ export const mfaDisableSchema = z.object({
   password: z.string().min(1, { error: "Kata sandi wajib diisi." }),
   code,
 });
-
-export type MfaCodeInput = z.infer<typeof mfaCodeSchema>;
-export type MfaDisableInput = z.infer<typeof mfaDisableSchema>;

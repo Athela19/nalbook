@@ -44,19 +44,6 @@ const OPTIONAL_KEYS = new Set<string>(
 
 type ParamSource = { get(name: string): string | null };
 
-export const DEFAULT_CLIENT_QUERY: ClientQuery = {
-  q: "",
-  type: "",
-  status: "active",
-  assigned: "",
-  sort: "name",
-  dir: "asc",
-  page: 1,
-  pageSize: CLIENT_PAGE_SIZE_OPTIONS[0],
-  density: "compact",
-  hidden: [],
-};
-
 function positiveInt(value: string | null, fallback: number): number {
   const parsed = Number.parseInt(value ?? "", 10);
   return Number.isFinite(parsed) && parsed > 0 ? parsed : fallback;

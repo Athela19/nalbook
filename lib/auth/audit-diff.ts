@@ -1,6 +1,6 @@
 import "server-only";
 
-export type DiffChange = {
+type DiffChange = {
   old: unknown;
   new: unknown;
 };

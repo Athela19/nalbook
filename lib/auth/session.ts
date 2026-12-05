@@ -26,7 +26,7 @@ import {
 } from "@/lib/auth/token";
 import { setMfaChallengeCookie } from "@/lib/auth/cookies";
 
-export type AuthUser = {
+type AuthUser = {
   id: string;
   organizationId: string;
   name: string;
@@ -39,7 +39,7 @@ export type AuthUser = {
   permissions: string[];
 };
 
-export type SessionTokens = {
+type SessionTokens = {
   accessToken: string;
   refreshToken: string;
 };
@@ -80,7 +80,7 @@ const LOCK_MINUTES = 15;
 const IP_WINDOW_MINUTES = 15;
 const IP_MAX_FAILURES = 20;
 
-export async function loadAccess(userId: string, client?: PoolClient) {
+async function loadAccess(userId: string, client?: PoolClient) {
   const sql = `
     SELECT r.code AS role, r.permissions, u.mfa_enabled
     FROM users u

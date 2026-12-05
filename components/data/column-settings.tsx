@@ -6,7 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { IconButton } from "@/components/ui/icon-button";
 import { MENU } from "@/components/ui/styles";
 
-export type ColumnSetting = {
+type ColumnSetting = {
   key: string;
   label: string;
 };

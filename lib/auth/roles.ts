@@ -4,7 +4,7 @@ import { writeAudit } from "@/lib/auth/audit";
 import { AuthError } from "@/lib/auth/errors";
 import { query, withTransaction } from "@/lib/db";
 
-export type Role = {
+type Role = {
   id: string;
   code: string;
   name: string;

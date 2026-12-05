@@ -53,7 +53,7 @@ Menyediakan autentikasi user (Admin, Konsultan, Reviewer) dengan sesi cookie, OT
 - Pengguna baru wajib mengganti kata sandi saat pertama kali masuk; halaman internal lain tidak dapat dibuka sebelum kata sandi diganti.
 - Login melalui API wajib menyertakan `Idempotency-Key`. Key yang sama dengan payload sama tidak membuat sesi duplikat; sesi lama dicabut dan sesi baru dibuat. Key yang sama dengan payload berbeda menghasilkan `409 CONFLICT`.
 - Logout bersifat idempoten alami: sesi yang sudah dicabut tidak diubah atau diaudit ulang.
-- Aksi approval wajib memisahkan maker dan checker. Penegakan dilakukan di modul approval (fitur 09) memakai helper `assertSeparatedApproval`.
+- Aksi approval wajib memisahkan maker dan checker. Penegakan dilakukan di modul approval (fitur 09) saat alur approval diimplementasikan.
 
 ## Data dan relasi
 
@@ -103,7 +103,7 @@ Tabel: `users`, `roles`, `sessions`, `refresh_tokens`, `client_users`, `clients`
 
 ## Ketergantungan
 
-- Penegakan maker-checker dilakukan di fitur 09 (Workflow) memakai helper `assertSeparatedApproval` dari `lib/auth/separation.ts`.
+- Penegakan maker-checker dilakukan di fitur 09 (Workflow). Helper khusus akan ditambahkan saat fitur tersebut dikerjakan.
 
 ## Catatan teknis
 

@@ -2,7 +2,7 @@ import "server-only";
 import type { PoolClient } from "pg";
 import { query } from "@/lib/db";
 
-export type AuditInput = {
+type AuditInput = {
   organizationId?: string | null;
   userId?: string | null;
   action: string;

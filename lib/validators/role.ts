@@ -26,6 +26,3 @@ const permissions = z
 export const createRoleSchema = z.object({ code, name, permissions });
 
 export const updateRoleSchema = z.object({ name, permissions });
-
-export type CreateRoleInput = z.infer<typeof createRoleSchema>;
-export type UpdateRoleInput = z.infer<typeof updateRoleSchema>;

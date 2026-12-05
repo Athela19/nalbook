@@ -1,4 +1,4 @@
-export type ApiResult<T> = {
+type ApiResult<T> = {
   ok: boolean;
   data?: T;
   meta?: {

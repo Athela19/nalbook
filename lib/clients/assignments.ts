@@ -5,7 +5,7 @@ import { writeAudit } from "@/lib/auth/audit";
 import type { AssignClientInput } from "@/lib/validators/assignment";
 import type { Actor } from "./companies";
 
-export type Assignment = {
+type Assignment = {
   id: string;
   client_id: string;
   user: { id: string; name: string; email: string };
@@ -13,7 +13,7 @@ export type Assignment = {
   created_at: string;
 };
 
-export type AssignableUser = {
+type AssignableUser = {
   id: string;
   name: string;
   email: string;

@@ -22,9 +22,3 @@ const password = z
 export const createUserSchema = z.object({ name, email, password, roleId });
 
 export const updateUserSchema = z.object({ name, email, roleId });
-
-export const userStatusSchema = z.enum(["active", "inactive"]);
-
-export type CreateUserInput = z.infer<typeof createUserSchema>;
-export type UpdateUserInput = z.infer<typeof updateUserSchema>;
-export type UserStatusInput = z.infer<typeof userStatusSchema>;

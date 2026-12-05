@@ -69,7 +69,7 @@ Tabel: `tax_returns`, `audit_logs`.
 ## Catatan teknis
 
 - Transisi divalidasi di service layer, bukan UI.
-- Sebelum menyimpan keputusan approval, panggil `assertSeparatedApproval(makerId, checkerId)` dari `lib/auth/separation.ts` agar penyusun tidak menyetujui pekerjaannya sendiri.
+- Sebelum menyimpan keputusan approval, pastikan penyusun dan penyetuju bukan pengguna yang sama. Helper pemisahan tugas ditambahkan saat fitur ini dikerjakan.
 
 ## Referensi
 

@@ -2,10 +2,10 @@ import "server-only";
 import { query } from "@/lib/db";
 import { AuthError } from "@/lib/auth/errors";
 import { writeAudit } from "@/lib/auth/audit";
-import { diffChanges, maskTaxId } from "@/lib/auth/audit-diff";
+import { diffChanges } from "@/lib/auth/audit-diff";
 import type { CreateCompanyInput, UpdateCompanyInput } from "@/lib/validators/company";
 
-export type Company = {
+type Company = {
   id: string;
   client_id: string;
   company_code: string;
@@ -109,7 +109,7 @@ export async function getCompanyForOrganization(
   return toCompany(row);
 }
 
-export async function getCompanyRecord(
+async function getCompanyRecord(
   organizationId: string,
   clientId: string,
   companyId: string,
@@ -257,8 +257,4 @@ export async function archiveCompanyRecord(
   });
 
   return toCompany(result.rows[0]);
-}
-
-export function maskCompanyTaxId(company: Company) {
-  return { ...company, npwp: maskTaxId(company.npwp) };
 }

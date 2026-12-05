@@ -82,7 +82,7 @@ type AlertProps = {
   onClose?: () => void;
 };
 
-export function Alert({
+function Alert({
   tone = "error",
   title,
   children,

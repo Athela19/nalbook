@@ -3,7 +3,7 @@
 import { formatNumber } from "@/lib/format";
 import { FOCUS } from "@/components/ui/styles";
 
-export type KpiItem<Id extends string> = {
+type KpiItem<Id extends string> = {
   id: Id;
   label: string;
   value: number;

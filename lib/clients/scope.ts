@@ -4,7 +4,7 @@ import { AuthError } from "@/lib/auth/errors";
 
 const PERMISSION_SCOPE_ALL = "client.scope.all";
 
-export async function hasOrganizationScope(userPermissions: string[]): Promise<boolean> {
+async function hasOrganizationScope(userPermissions: string[]): Promise<boolean> {
   return userPermissions.includes(PERMISSION_SCOPE_ALL);
 }
 

@@ -5,7 +5,7 @@ import { MoreHorizontal } from "lucide-react";
 import { IconButton } from "@/components/ui/icon-button";
 import { MENU, MENU_ITEM } from "@/components/ui/styles";
 
-export type RowAction = {
+type RowAction = {
   label: string;
   onSelect: () => void;
   danger?: boolean;

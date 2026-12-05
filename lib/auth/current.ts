@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { readAuthCookies } from "@/lib/auth/cookies";
 import { getSessionUser } from "@/lib/auth/session";
 
-export async function getCurrentUser() {
+async function getCurrentUser() {
   const { accessToken, refreshToken } = await readAuthCookies();
 
   if (accessToken) {
@@ -18,7 +18,7 @@ export async function getCurrentUser() {
   return null;
 }
 
-export async function requireUser() {
+async function requireUser() {
   const user = await getCurrentUser();
   if (!user) redirect("/masuk");
   return user;

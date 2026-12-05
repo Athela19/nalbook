@@ -6,7 +6,7 @@ import { diffChanges, maskTaxId } from "@/lib/auth/audit-diff";
 import { getAllowedClientIds, assertClientAccess } from "./scope";
 import type { CreateClientInput, UpdateClientInput } from "@/lib/validators/client";
 
-export type ClientListItem = {
+type ClientListItem = {
   id: string;
   client_code: string;
   client_type: string;
@@ -23,7 +23,7 @@ export type ClientListItem = {
   updated_at: string;
 };
 
-export type ClientDetail = Omit<ClientListItem, "npwp" | "nik"> & {
+type ClientDetail = Omit<ClientListItem, "npwp" | "nik"> & {
   npwp: string | null;
   nik: string | null;
 };
@@ -174,7 +174,7 @@ export async function listClients(
   };
 }
 
-export type ClientSummary = {
+type ClientSummary = {
   total: number;
   active: number;
   archived: number;

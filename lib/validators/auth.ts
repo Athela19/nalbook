@@ -11,11 +11,7 @@ export const loginSchema = z.object({
   password: z.string().min(1, { error: "Kata sandi wajib diisi." }),
 });
 
-export type LoginInput = z.infer<typeof loginSchema>;
-
 export const forgotPasswordSchema = z.object({ email });
-
-export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 
 export const verifyCodeSchema = z.object({
   email,
@@ -24,8 +20,6 @@ export const verifyCodeSchema = z.object({
     .trim()
     .regex(/^\d{6}$/, { error: "Kode verifikasi harus 6 digit angka." }),
 });
-
-export type VerifyCodeInput = z.infer<typeof verifyCodeSchema>;
 
 export const resetPasswordSchema = z.object({
   email,
@@ -38,8 +32,6 @@ export const resetPasswordSchema = z.object({
     .min(8, { error: "Kata sandi minimal 8 karakter." })
     .max(128, { error: "Kata sandi maksimal 128 karakter." }),
 });
-
-export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;
 
 export const resetPasswordFormSchema = resetPasswordSchema
   .extend({
@@ -73,5 +65,3 @@ export const changePasswordSchema = z
     path: ["password"],
     error: "Kata sandi baru harus berbeda dari kata sandi saat ini.",
   });
-
-export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
