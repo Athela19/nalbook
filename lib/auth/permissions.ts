@@ -32,6 +32,8 @@ export const PERMISSION_GROUPS = [
     items: [
       { code: "accounting.read", label: "Melihat pembukuan" },
       { code: "accounting.write", label: "Mengelola pembukuan" },
+      { code: "import.read", label: "Melihat riwayat import" },
+      { code: "import.write", label: "Mengunggah dan mengonfirmasi import" },
     ],
   },
   {
@@ -51,23 +53,13 @@ export const PERMISSION_GROUPS = [
   },
 ] as const;
 
-export type PermissionCode =
+type PermissionCode =
   (typeof PERMISSION_GROUPS)[number]["items"][number]["code"];
 
 export const PERMISSION_CODES = PERMISSION_GROUPS.flatMap((group) =>
   group.items.map((item) => item.code),
 );
 
-const PERMISSION_LABELS = new Map<string, string>(
-  PERMISSION_GROUPS.flatMap((group) =>
-    group.items.map((item) => [item.code, item.label] as const),
-  ),
-);
-
 export function isPermissionCode(value: string): value is PermissionCode {
   return (PERMISSION_CODES as readonly string[]).includes(value);
-}
-
-export function permissionLabel(code: string) {
-  return PERMISSION_LABELS.get(code) ?? code;
 }

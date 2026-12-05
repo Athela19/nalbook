@@ -1,8 +1,8 @@
 # Import Data (Excel/CSV)
 
-Status: draft
+Status: in-progress
 Modul PRD: FR-03
-Terakhir diperbarui: 2026-12-01
+Terakhir diperbarui: 2026-12-05
 
 ## Tujuan
 
@@ -50,6 +50,7 @@ Tabel: `import_jobs`, `import_rows`.
 | GET | `/api/v1/imports/{id}` | Status dan ringkasan |
 | GET | `/api/v1/imports/{id}/rows` | Baris hasil parsing |
 | POST | `/api/v1/imports/{id}/confirm` | Konfirmasi dan posting |
+| GET | `/api/v1/imports/{id}/file` | Unduh file asli |
 
 ## Komponen UI
 
@@ -67,6 +68,9 @@ Tabel: `import_jobs`, `import_rows`.
 ## Catatan teknis
 
 - `confirm` wajib idempotent dan gagal seluruhnya bila ada baris tidak valid.
+- MVP memakai penyimpanan file lokal melalui `STORAGE_DIR`; abstraksi ini dapat diganti object storage tanpa mengubah tabel.
+- Konfirmasi saat ini mengunci batch dan menandai baris valid sebagai `posted`. Posting ke jurnal ditunda sampai fitur 12 (Journal Posting) tersedia.
+- Neraca Saldo divalidasi agar total debit sama dengan total kredit sebelum dapat dikonfirmasi.
 
 ## Referensi
 

@@ -2,7 +2,7 @@
 | --- | --- | --- | --- |
 | 01 Authentication & User Management | Identity | done | [01-Authentication.md](./01-Authentication.md) |
 | 02 Client & Company Management | FR-01, FR-02 | review | [02-ClientManagement.md](./02-ClientManagement.md) |
-| 03 Import Data (Excel/CSV) | FR-03 | draft | [03-ImportData.md](./03-ImportData.md) |
+| 03 Import Data (Excel/CSV) | FR-03 | in-progress | [03-ImportData.md](./03-ImportData.md) |
 | 04 Fiscal Financial Reports (Neraca & Laba Rugi) | FR-04 | draft | [04-FiscalReporting.md](./04-FiscalReporting.md) |
 | 05 Tax Engine Minimal | FR-04 | draft | [05-TaxEngine.md](./05-TaxEngine.md) |
 | 06 Annual Personal SPT (SPT OP) | FR-09 | draft | [06-SPT-OP.md](./06-SPT-OP.md) |
