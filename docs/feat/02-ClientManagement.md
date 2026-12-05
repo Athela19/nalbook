@@ -1,8 +1,8 @@
 # Client & Company Management
 
-Status: draft
+Status: review
 Modul PRD: FR-01, FR-02
-Terakhir diperbarui: 2026-12-01
+Terakhir diperbarui: 2026-12-05
 
 ## Tujuan
 
@@ -41,7 +41,7 @@ Mengelola identitas dan portofolio klien (Individu / Badan) dan perusahaan wajib
 
 ## Data dan relasi
 
-Tabel: `clients`, `companies`, `branches`, `client_assignments`.
+Tabel: `clients`, `companies`, `client_assignments`. Tabel `branches` ditunda sampai fitur cabang dibutuhkan.
 
 ## Endpoint
 
@@ -58,6 +58,9 @@ Tabel: `clients`, `companies`, `branches`, `client_assignments`.
 | GET | `/api/v1/companies/{id}` | Detail perusahaan |
 | PATCH | `/api/v1/companies/{id}` | Ubah perusahaan |
 | POST | `/api/v1/companies/{id}/archive` | Arsipkan perusahaan |
+| GET | `/api/v1/clients/{id}/assignments` | Daftar penugasan konsultan |
+| POST | `/api/v1/clients/{id}/assignments` | Tugaskan konsultan |
+| DELETE | `/api/v1/clients/{id}/assignments/{assignmentId}` | Cabut penugasan konsultan |
 
 ## Komponen UI
 
@@ -65,16 +68,23 @@ Tabel: `clients`, `companies`, `branches`, `client_assignments`.
 | --- | --- | --- |
 | Menu | Klien | Daftar dan detail klien |
 | Tabel | Klien | Client code, NIK/NPWP, status |
+| Tabel | Perusahaan | Daftar perusahaan di detail klien |
+| Form | Perusahaan | Tambah dan ubah perusahaan |
+| Form | Penugasan | Tugaskan dan cabut konsultan |
 
 ## Kriteria selesai
 
-- [ ] Admin dapat membuat klien dan perusahaan.
-- [ ] Konsultan dapat ditugaskan untuk menangani klien.
-- [ ] Client_type individual/corporate terbaca.
+- [x] Admin dapat membuat klien dan perusahaan.
+- [x] Konsultan dapat ditugaskan untuk menangani klien.
+- [x] Client_type individual/corporate terbaca.
+- [x] Perusahaan dapat diubah dan diarsipkan dari detail klien.
+- [x] Lint dan build lolos.
 
 ## Catatan teknis
 
 - Database constraint: `UNIQUE(organization_id, client_code)`, `UNIQUE(client_id, company_code)`.
+- Perubahan perusahaan memakai `PATCH /api/v1/companies/{id}`; `company_code` dan `npwp` tidak diubah setelah dibuat.
+- Setiap perubahan klien, perusahaan, dan penugasan dicatat di `audit_logs`.
 
 ## Referensi
 

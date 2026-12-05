@@ -17,6 +17,12 @@ export type Company = {
   legal_name: string;
   npwp: string;
   pkp_status: string;
+  address: string;
+  contact_person: string;
+  phone: string;
+  email: string;
+  tax_office: string;
+  business_type: string;
   status: string;
 };
 
@@ -60,7 +66,9 @@ export function ClientDetailModal({
   const { showToast } = useToast();
   const [companies, setCompanies] = useState(initialCompanies);
   const [assignments, setAssignments] = useState(initialAssignments);
-  const [showCompanyForm, setShowCompanyForm] = useState(false);
+  const [companyForm, setCompanyForm] = useState<
+    { mode: "create" } | { mode: "edit"; company: Company } | null
+  >(null);
 
   async function reloadCompanies() {
     const result = await apiCall<Company[]>(
@@ -82,29 +90,44 @@ export function ClientDetailModal({
     showToast(result.message ?? "Daftar penugasan gagal dimuat.", "error");
   }
 
-  async function handleAddCompany(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSaveCompany(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const formData = new FormData(form);
-    const payload = Object.fromEntries(
-      [
-        "company_code",
-        "legal_name",
-        "npwp",
-        "pkp_status",
-        "address",
-        "contact_person",
-        "phone",
-        "email",
-        "tax_office",
-        "business_type",
-      ].map((key) => [key, String(formData.get(key) ?? "").trim()]),
-    );
+    const payload: Record<string, string> = {};
 
-    const result = await apiCall<Company>(`/api/v1/clients/${client.id}/companies`, {
-      method: "POST",
-      body: JSON.stringify(payload),
-    });
+    for (const key of [
+      "company_code",
+      "legal_name",
+      "npwp",
+      "pkp_status",
+      "address",
+      "contact_person",
+      "phone",
+      "email",
+      "tax_office",
+      "business_type",
+    ]) {
+      const value = String(formData.get(key) ?? "").trim();
+      if (value) payload[key] = value;
+    }
+
+    const editing = companyForm?.mode === "edit" ? companyForm.company : null;
+
+    if (editing) {
+      delete payload.company_code;
+      delete payload.npwp;
+    }
+
+    const result = await apiCall<Company>(
+      editing
+        ? `/api/v1/companies/${editing.id}`
+        : `/api/v1/clients/${client.id}/companies`,
+      {
+        method: editing ? "PATCH" : "POST",
+        body: JSON.stringify(payload),
+      },
+    );
 
     if (!result.ok) {
       showToast(result.message ?? "Perusahaan gagal disimpan.", "error");
@@ -112,9 +135,13 @@ export function ClientDetailModal({
     }
 
     form.reset();
-    setShowCompanyForm(false);
+    setCompanyForm(null);
     await reloadCompanies();
-    onChanged("Perusahaan berhasil ditambahkan.");
+    onChanged(
+      editing
+        ? "Perusahaan berhasil diperbarui."
+        : "Perusahaan berhasil ditambahkan.",
+    );
   }
 
   async function handleArchiveCompany(company: Company) {
@@ -225,13 +252,22 @@ export function ClientDetailModal({
             align: "right" as const,
             render: (company: Company) =>
               company.status === "active" ? (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={() => handleArchiveCompany(company)}
-                >
-                  Arsipkan
-                </Button>
+                <div className="flex justify-end gap-2">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setCompanyForm({ mode: "edit", company })}
+                  >
+                    Ubah
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => handleArchiveCompany(company)}
+                  >
+                    Arsipkan
+                  </Button>
+                </div>
               ) : (
                 <span className="text-xs text-zinc-400">—</span>
               ),
@@ -317,8 +353,16 @@ export function ClientDetailModal({
               Perusahaan ({companies.length})
             </h3>
             {canWrite ? (
-              <Button size="sm" variant="secondary" onClick={() => setShowCompanyForm(!showCompanyForm)}>
-                {showCompanyForm ? "Tutup form" : "Tambah perusahaan"}
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() =>
+                  setCompanyForm(
+                    companyForm?.mode === "create" ? null : { mode: "create" },
+                  )
+                }
+              >
+                {companyForm?.mode === "create" ? "Tutup form" : "Tambah perusahaan"}
               </Button>
             ) : null}
           </div>
@@ -336,14 +380,46 @@ export function ClientDetailModal({
             </div>
           )}
 
-          {canWrite && showCompanyForm ? (
+          {canWrite && companyForm ? (
             <form
-              onSubmit={handleAddCompany}
+              key={
+                companyForm.mode === "edit"
+                  ? companyForm.company.id
+                  : "create-company"
+              }
+              onSubmit={handleSaveCompany}
               className="mt-4 space-y-4 rounded-lg border border-zinc-200 bg-zinc-50 p-4"
             >
               <div className="grid gap-4 sm:grid-cols-2">
-                <Input id="company_code" name="company_code" label="Kode perusahaan" required maxLength={20} />
-                <Input id="legal_name" name="legal_name" label="Nama badan usaha" required />
+                <Input
+                  id="company_code"
+                  name="company_code"
+                  label="Kode perusahaan"
+                  required
+                  maxLength={20}
+                  readOnly={companyForm.mode === "edit"}
+                  defaultValue={
+                    companyForm.mode === "edit"
+                      ? companyForm.company.company_code
+                      : ""
+                  }
+                  hint={
+                    companyForm.mode === "edit"
+                      ? "Kode perusahaan tidak dapat diubah."
+                      : undefined
+                  }
+                />
+                <Input
+                  id="legal_name"
+                  name="legal_name"
+                  label="Nama badan usaha"
+                  required
+                  defaultValue={
+                    companyForm.mode === "edit"
+                      ? companyForm.company.legal_name
+                      : ""
+                  }
+                />
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
                 <Input
@@ -351,35 +427,111 @@ export function ClientDetailModal({
                   name="npwp"
                   label="NPWP perusahaan"
                   required
+                  readOnly={companyForm.mode === "edit"}
+                  defaultValue={
+                    companyForm.mode === "edit" ? companyForm.company.npwp : ""
+                  }
                   placeholder="00.000.000.0-000.000"
-                  hint="15 digit dengan format di atas atau 16 digit."
+                  hint={
+                    companyForm.mode === "edit"
+                      ? "NPWP perusahaan tidak dapat diubah."
+                      : "15 digit dengan format di atas atau 16 digit."
+                  }
                 />
                 <Select
                   id="pkp_status"
                   name="pkp_status"
                   label="Status PKP"
-                  defaultValue="non_pkp"
+                  defaultValue={
+                    companyForm.mode === "edit"
+                      ? companyForm.company.pkp_status
+                      : "non_pkp"
+                  }
                   options={[
                     { value: "non_pkp", label: "Non PKP" },
                     { value: "pkp", label: "PKP" },
                   ]}
                 />
               </div>
-              <Input id="address" name="address" label="Alamat perusahaan" required />
+              <Input
+                id="address"
+                name="address"
+                label="Alamat perusahaan"
+                required
+                defaultValue={
+                  companyForm.mode === "edit"
+                    ? companyForm.company.address
+                    : ""
+                }
+              />
               <div className="grid gap-4 sm:grid-cols-2">
-                <Input id="contact_person" name="contact_person" label="Kontak person" required />
-                <Input id="phone" name="phone" label="Nomor telepon" required />
+                <Input
+                  id="contact_person"
+                  name="contact_person"
+                  label="Kontak person"
+                  required
+                  defaultValue={
+                    companyForm.mode === "edit"
+                      ? companyForm.company.contact_person
+                      : ""
+                  }
+                />
+                <Input
+                  id="phone"
+                  name="phone"
+                  label="Nomor telepon"
+                  required
+                  defaultValue={
+                    companyForm.mode === "edit" ? companyForm.company.phone : ""
+                  }
+                />
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
-                <Input id="email" name="email" label="Email" type="email" required />
-                <Input id="tax_office" name="tax_office" label="Kantor pajak" required />
+                <Input
+                  id="email"
+                  name="email"
+                  label="Email"
+                  type="email"
+                  required
+                  defaultValue={
+                    companyForm.mode === "edit" ? companyForm.company.email : ""
+                  }
+                />
+                <Input
+                  id="tax_office"
+                  name="tax_office"
+                  label="Kantor pajak"
+                  required
+                  defaultValue={
+                    companyForm.mode === "edit"
+                      ? companyForm.company.tax_office
+                      : ""
+                  }
+                />
               </div>
-              <Input id="business_type" name="business_type" label="Jenis usaha" required />
+              <Input
+                id="business_type"
+                name="business_type"
+                label="Jenis usaha"
+                required
+                defaultValue={
+                  companyForm.mode === "edit"
+                    ? companyForm.company.business_type
+                    : ""
+                }
+              />
               <div className="flex gap-2">
                 <Button type="submit" size="sm">
-                  Simpan perusahaan
+                  {companyForm.mode === "edit"
+                    ? "Simpan perubahan"
+                    : "Simpan perusahaan"}
                 </Button>
-                <Button type="button" size="sm" variant="secondary" onClick={() => setShowCompanyForm(false)}>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  onClick={() => setCompanyForm(null)}
+                >
                   Batal
                 </Button>
               </div>

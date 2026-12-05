@@ -1,12 +1,12 @@
 # Client Management — Implementation Plan
 
-Status: `draft`
+Status: `review`
 Modul PRD: FR-01
-Terakhir diperbarui: 2026-11-29
+Terakhir diperbarui: 2026-12-05
 Pemilik: Senior Software Architect / Senior Full-Stack Engineer
 Referensi: `docs/PRD.md` · `docs/TRD.md` · `docs/ERD.md` · `docs/API.md` · `docs/DESIGN.md` · `docs/feat/ClientManagement.md`
 
-> Dokumen ini adalah rencana. Tidak ada kode, migration, atau dependency yang diubah saat dokumen ini dibuat.
+> Dokumen ini adalah rencana. Implementasi MVP sudah berjalan dan status fitur mengikuti `docs/feat/02-ClientManagement.md`. Pengujian otomatis tetap menjadi pekerjaan lanjutan.
 
 ---
 
