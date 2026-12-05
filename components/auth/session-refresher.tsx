@@ -15,8 +15,18 @@ export function SessionRefresher() {
           method: "POST",
           credentials: "same-origin",
         });
+
         if (!response.ok) {
           router.replace("/masuk?expired=1");
+          return;
+        }
+
+        const body = (await response.json().catch(() => null)) as
+          | { data?: { mfaRequired?: boolean } }
+          | null;
+
+        if (body?.data?.mfaRequired) {
+          router.replace("/masuk/verifikasi");
         }
       } catch {
         router.replace("/masuk?expired=1");

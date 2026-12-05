@@ -8,7 +8,13 @@ import { Button } from "@/components/ui/button";
 import { WhatsAppLink } from "@/components/ui/whatsapp-link";
 import { loginAction, type LoginState } from "./actions";
 
-export function LoginForm({ next }: { next?: string }) {
+export function LoginForm({
+  next,
+  idempotencyKey,
+}: {
+  next?: string;
+  idempotencyKey: string;
+}) {
   const [state, action, pending] = useActionState<LoginState, FormData>(
     loginAction,
     {},
@@ -40,6 +46,11 @@ export function LoginForm({ next }: { next?: string }) {
   return (
     <form action={action} noValidate className="space-y-5">
       {next ? <input type="hidden" name="next" value={next} /> : null}
+      <input
+        type="hidden"
+        name="idempotencyKey"
+        value={idempotencyKey}
+      />
 
       <Input
         id="email"

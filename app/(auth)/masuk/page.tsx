@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { randomUUID } from "node:crypto";
 import { LogoSystem } from "@/components/ui/logo";
 import { ToastOnMount } from "@/components/auth/toast-on-mount";
 import { Card } from "@/components/ui/card";
@@ -45,7 +46,7 @@ export default async function MasukPage({
             tone="info"
           />
         ) : null}
-        <LoginForm next={nextPath} />
+        <LoginForm next={nextPath} idempotencyKey={randomUUID()} />
       </Card>
     </main>
   );

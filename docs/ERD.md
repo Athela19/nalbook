@@ -2,7 +2,7 @@
 
 Status: draft
 Versi: 1.0
-Terakhir diperbarui: 2026-11-27
+Terakhir diperbarui: 2026-12-05
 Terkait: [PRD](./PRD.md) · [TRD](./TRD.md) · [API](./API.md)
 
 ## 1. Prinsip
@@ -123,9 +123,9 @@ erDiagram
 | Tabel | Kolom utama | Constraint |
 | --- | --- | --- |
 | `organizations` | `id`, `name`, `code` | `UNIQUE(code)` |
-| `users` | `id`, `organization_id`, `role_id`, `name`, `email`, `password_hash`, `user_type`, `status`, `failed_login_attempts`, `locked_until`, `must_change_password`, `last_login_at`, `reset_otp_hash`, `reset_otp_expires_at`, `reset_otp_attempts`, `reset_otp_requested_at` | `UNIQUE(organization_id, lower(email))`; `user_type IN ('internal','client')`; `status IN ('active','inactive','locked')`; `reset_otp_attempts >= 0`; FK `role_id` |
+| `users` | `id`, `organization_id`, `role_id`, `name`, `email`, `password_hash`, `user_type`, `status`, `mfa_enabled`, `mfa_secret`, `failed_login_attempts`, `locked_until`, `must_change_password`, `last_login_at`, `reset_otp_hash`, `reset_otp_expires_at`, `reset_otp_attempts`, `reset_otp_requested_at` | `UNIQUE(organization_id, lower(email))`; `user_type IN ('internal','client')`; `status IN ('active','inactive','locked')`; `reset_otp_attempts >= 0`; FK `role_id` |
 | `roles` | `id`, `code`, `name`, `permissions` | `UNIQUE(code)`; `permissions` bertipe `jsonb` berisi array kode izin |
-| `sessions` | `id`, `user_id`, `access_token_hash`, `access_expires_at`, `absolute_expires_at`, `ip`, `user_agent`, `last_seen_at`, `revoked_at` | Index `user_id`, `access_expires_at`, `active` |
+| `sessions` | `id`, `user_id`, `access_token_hash`, `access_expires_at`, `absolute_expires_at`, `ip`, `user_agent`, `last_seen_at`, `revoked_at`, `idempotency_key_hash`, `idempotency_payload_hash` | Index `user_id`, `access_expires_at`, `active`; `UNIQUE(user_id, idempotency_key_hash)` parsial untuk key yang tidak null |
 | `refresh_tokens` | `id`, `session_id`, `token_hash`, `expires_at`, `used_at`, `replaced_by_id` | `UNIQUE(token_hash)`; index `session_id`, `expires_at` |
 | `client_users` | `id`, `client_id`, `user_id`, `access_level`, `status` | `UNIQUE(client_id, user_id)`; `access_level IN ('viewer','uploader')` |
 

@@ -3,8 +3,13 @@ import type { PoolClient } from "pg";
 import { getClient, query } from "@/lib/db";
 import { countAudit, writeAudit } from "@/lib/auth/audit";
 import { AuthError } from "@/lib/auth/errors";
-import { isMfaRequired, createMfaChallenge } from "@/lib/auth/mfa";
+import {
+  createMfaChallenge,
+  isMfaRequired,
+  readMfaChallenge,
+} from "@/lib/auth/mfa";
 import { verifyPassword } from "@/lib/auth/password";
+import { verifyTotp } from "@/lib/auth/totp";
 import {
   absoluteTtlDays,
   accessTtlMinutes,
@@ -260,6 +265,7 @@ async function getUserWithPermissionsBySessionId(
 export async function login(input: {
   email: string;
   password: string;
+  idempotencyKey?: string | null;
   ip?: string | null;
   userAgent?: string | null;
   requestId?: string | null;
@@ -387,6 +393,56 @@ export async function login(input: {
       [user.id],
     );
 
+    let idempotency: IdempotencyInput | null = null;
+    if (input.idempotencyKey) {
+      idempotency = {
+        keyHash: hashToken(`login:${input.idempotencyKey}`),
+        payloadHash: hashToken(
+          JSON.stringify({ email: input.email, password: input.password }),
+        ),
+      };
+
+      const existing = await client.query<{
+        id: string;
+        payload_hash: string | null;
+      }>(
+        `
+          SELECT id, idempotency_payload_hash AS payload_hash
+          FROM sessions
+          WHERE user_id = $1
+            AND idempotency_key_hash = $2
+          LIMIT 1
+        `,
+        [user.id, idempotency.keyHash],
+      );
+      const previous = existing.rows[0];
+
+      if (previous) {
+        if (previous.payload_hash !== idempotency.payloadHash) {
+          await client.query("ROLLBACK");
+          finished = true;
+          throw new AuthError(
+            "IDEMPOTENCY_CONFLICT",
+            "Idempotency-Key sudah dipakai untuk permintaan berbeda.",
+            409,
+          );
+        }
+
+        // Permintaan ulang dengan key dan payload sama tidak boleh membuat
+        // sesi duplikat. Sesi lama dicabut lalu key dilepas untuk sesi baru.
+        await client.query(
+          `
+            UPDATE sessions
+            SET revoked_at = now(),
+                idempotency_key_hash = NULL,
+                idempotency_payload_hash = NULL
+            WHERE id = $1
+          `,
+          [previous.id],
+        );
+      }
+    }
+
     const access = await loadAccess(user.id, client);
     const mfaRequired = access.mfaRequired || user.mfa_enabled;
 
@@ -402,7 +458,7 @@ export async function login(input: {
       };
     }
 
-    const tokens = await createSession(client, user, input);
+    const tokens = await createSession(client, user, input, idempotency);
     await writeAudit(
       {
         organizationId: user.organization_id,
@@ -420,6 +476,115 @@ export async function login(input: {
     finished = true;
 
     return { mfaRequired: false, tokens, user: authUser };
+  } catch (error) {
+    if (!finished) await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+export async function verifyMfaLogin(input: {
+  challengeToken: string;
+  code: string;
+  ip?: string | null;
+  userAgent?: string | null;
+  requestId?: string | null;
+}): Promise<{ tokens: SessionTokens; user: AuthUser }> {
+  const userId = readMfaChallenge(input.challengeToken);
+  if (!userId) {
+    throw new AuthError(
+      "INVALID_MFA_CHALLENGE",
+      "Sesi verifikasi tidak valid atau sudah kedaluwarsa. Silakan masuk kembali.",
+      401,
+    );
+  }
+
+  const client = await getClient();
+  let finished = false;
+
+  try {
+    await client.query("BEGIN");
+    const result = await client.query<UserRow & { mfa_secret: string | null }>(
+      `
+        SELECT id, organization_id, name, email, password_hash, user_type, status,
+               failed_login_attempts, locked_until, must_change_password, mfa_enabled, mfa_secret
+        FROM users
+        WHERE id = $1
+        LIMIT 1
+        FOR UPDATE
+      `,
+      [userId],
+    );
+    const user = result.rows[0];
+
+    if (!user || user.status !== "active") {
+      await client.query("ROLLBACK");
+      finished = true;
+      throw new AuthError(
+        "ACCOUNT_INACTIVE",
+        "Akun Anda tidak aktif. Hubungi admin.",
+        403,
+      );
+    }
+
+    if (!user.mfa_secret) {
+      await client.query("ROLLBACK");
+      finished = true;
+      throw new AuthError(
+        "MFA_SETUP_REQUIRED",
+        "Pengaturan MFA belum dimulai. Muat ulang halaman verifikasi.",
+        400,
+      );
+    }
+
+    if (!verifyTotp(user.mfa_secret, input.code)) {
+      await client.query("ROLLBACK");
+      finished = true;
+      throw new AuthError(
+        "INVALID_MFA_CODE",
+        "Kode autentikator salah. Periksa waktu perangkat Anda lalu coba lagi.",
+        400,
+      );
+    }
+
+    if (!user.mfa_enabled) {
+      await client.query(
+        "UPDATE users SET mfa_enabled = true WHERE id = $1",
+        [user.id],
+      );
+      await writeAudit(
+        {
+          organizationId: user.organization_id,
+          userId: user.id,
+          action: "mfa_enabled",
+          entityType: "user",
+          entityId: user.id,
+          ip: input.ip,
+          requestId: input.requestId,
+        },
+        client,
+      );
+    }
+
+    const tokens = await createSession(client, user, input);
+    await writeAudit(
+      {
+        organizationId: user.organization_id,
+        userId: user.id,
+        action: "mfa_login_success",
+        entityType: "user",
+        entityId: user.id,
+        ip: input.ip,
+        requestId: input.requestId,
+      },
+      client,
+    );
+    const authUser = await toAuthUser(user, client);
+    await client.query("COMMIT");
+    finished = true;
+
+    return { tokens, user: authUser };
   } catch (error) {
     if (!finished) await client.query("ROLLBACK");
     throw error;
@@ -481,6 +646,7 @@ export async function logout(input: {
       UPDATE sessions s
       FROM users u
       WHERE s.user_id = u.id
+        AND s.revoked_at IS NULL
         AND (
           s.access_token_hash = $1
           OR EXISTS (

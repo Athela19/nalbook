@@ -29,26 +29,38 @@ export async function loginAction(
     return { error: parsed.error.issues[0]?.message ?? "Data yang dikirim tidak valid." };
   }
 
+  const idempotencyKey = formData.get("idempotencyKey");
+  const next = safeNext(formData.get("next"));
   let destination = "/dasbor";
+  let mfaRequired = false;
+
   try {
     const result = await login({
       ...parsed.data,
+      idempotencyKey:
+        typeof idempotencyKey === "string" ? idempotencyKey : null,
       ...requestMeta(await headers()),
     });
+
     if (result.mfaRequired) {
-      return {
-        error:
-          "Akun Anda memerlukan verifikasi dua faktor. Hubungi administrator untuk menyelesaikan pengaturan MFA.",
-      };
+      mfaRequired = true;
+    } else {
+      await setAuthCookies(result.tokens);
+      destination =
+        next ?? (result.user.userType === "client" ? "/portal" : "/dasbor");
     }
-    await setAuthCookies(result.tokens);
-    destination =
-      safeNext(formData.get("next")) ??
-      (result.user.userType === "client" ? "/portal" : "/dasbor");
   } catch (error) {
     if (error instanceof AuthError) return { error: error.message };
     console.error("Login gagal:", error);
     return { error: "Terjadi kesalahan pada server. Coba lagi." };
+  }
+
+  if (mfaRequired) {
+    redirect(
+      next
+        ? `/masuk/verifikasi?next=${encodeURIComponent(next)}`
+        : "/masuk/verifikasi",
+    );
   }
 
   redirect(destination);

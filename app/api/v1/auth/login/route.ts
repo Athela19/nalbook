@@ -7,6 +7,16 @@ import { apiError, apiOk } from "@/lib/api/response";
 
 export async function POST(request: Request) {
   try {
+    const idempotencyKey = request.headers.get("Idempotency-Key");
+    if (!idempotencyKey) {
+      return apiError(
+        "VALIDATION_ERROR",
+        "Header Idempotency-Key wajib diisi.",
+        400,
+        [{ field: "Idempotency-Key", message: "Header wajib diisi." }],
+      );
+    }
+
     const body = await request.json();
     const parsed = loginSchema.safeParse(body);
     if (!parsed.success) {
@@ -23,6 +33,7 @@ export async function POST(request: Request) {
 
     const result = await login({
       ...parsed.data,
+      idempotencyKey,
       ...requestMeta(request.headers),
     });
 

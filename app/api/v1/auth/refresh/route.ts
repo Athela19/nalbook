@@ -47,7 +47,30 @@ export async function POST(request: Request) {
 }
 
 export async function GET(request: Request) {
-  const response = await rotate(request);
-  const target = response.status === 200 ? "/dasbor" : "/masuk?expired=1";
-  return NextResponse.redirect(new URL(target, request.url));
+  try {
+    const { refreshToken } = await readAuthCookies();
+    if (!refreshToken) {
+      return NextResponse.redirect(new URL("/masuk?expired=1", request.url));
+    }
+
+    const result = await refreshSession({
+      refreshToken,
+      ...requestMeta(request.headers),
+    });
+
+    if ("mfaRequired" in result && result.mfaRequired) {
+      await clearAuthCookies();
+      await setMfaChallengeCookie(result.challengeToken);
+      return NextResponse.redirect(
+        new URL("/masuk/verifikasi", request.url),
+      );
+    }
+
+    await setAuthCookies(result.tokens);
+    return NextResponse.redirect(new URL("/dasbor", request.url));
+  } catch {
+    await clearAuthCookies();
+    await clearMfaChallengeCookie();
+    return NextResponse.redirect(new URL("/masuk?expired=1", request.url));
+  }
 }

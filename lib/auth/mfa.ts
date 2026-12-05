@@ -69,6 +69,31 @@ export async function getMfaState(userId: string, permissions: string[]) {
   };
 }
 
+export async function getMfaChallengeState(token: string | undefined) {
+  const userId = readMfaChallenge(token);
+  if (!userId) return null;
+
+  const result = await query<{
+    email: string;
+    status: string;
+    mfa_enabled: boolean;
+    mfa_secret: string | null;
+  }>(
+    "SELECT email, status, mfa_enabled, mfa_secret FROM users WHERE id = $1",
+    [userId],
+  );
+  const row = result.rows[0];
+  if (!row || row.status !== "active") return null;
+
+  return {
+    userId,
+    email: row.email,
+    enabled: row.mfa_enabled,
+    secret: row.mfa_secret,
+    otpauthUri: row.mfa_secret ? totpUri(row.email, row.mfa_secret) : null,
+  };
+}
+
 export async function startMfaSetup(userId: string) {
   return withTransaction(async (client) => {
     const result = await client.query<MfaRow>(
@@ -79,6 +104,12 @@ export async function startMfaSetup(userId: string) {
     if (!user) throw new AuthError("USER_NOT_FOUND", "Pengguna tidak ditemukan.", 404);
     if (user.mfa_enabled) {
       throw new AuthError("MFA_ALREADY_ENABLED", "MFA sudah aktif pada akun Anda.", 400);
+    }
+
+    // Pakai secret yang sudah menunggu verifikasi agar halaman dapat dimuat ulang
+    // tanpa mengganti kode yang sudah dipindai pengguna.
+    if (user.mfa_secret) {
+      return { secret: user.mfa_secret, uri: totpUri(user.email, user.mfa_secret) };
     }
 
     const secret = generateTotpSecret();

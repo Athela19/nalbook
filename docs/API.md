@@ -132,6 +132,7 @@ Filter khusus ditambahkan per endpoint, misalnya `company_id`, `period_id`, `dat
 
 Wajib untuk:
 
+- `POST /api/v1/auth/login`
 - `POST /journals/{id}/post`
 - `POST /payments`
 - `POST /tax/returns/{id}/submit`
@@ -140,9 +141,10 @@ Wajib untuk:
 
 Perilaku:
 
-- Kunci yang sama dengan payload sama mengembalikan respons pertama.
+- Kunci yang sama dengan payload sama tidak membuat sesi duplikat. Sesi lama dicabut lalu sesi baru dibuat dengan token baru.
 - Kunci yang sama dengan payload berbeda menghasilkan `409 CONFLICT`.
-- Kunci disimpan minimal 24 jam.
+- Kunci login disimpan pada `sessions.idempotency_key_hash`.
+- Logout bersifat idempoten alami: sesi yang sudah dicabut tidak diubah atau diaudit ulang, sehingga header tidak wajib.
 
 ## 7. Endpoint
 
@@ -150,17 +152,16 @@ Perilaku:
 
 | Method | Endpoint | Fungsi |
 | --- | --- | --- |
-| POST | `/api/v1/auth/login` | Masuk. Sukses menyetel cookie `access_token` + `refresh_token` (HttpOnly). Jika MFA wajib, mengembalikan `mfaRequired: true` dan menantang OTP autentikator. |
-| POST | `/api/v1/auth/refresh` | Rotasi refresh token. Jika MFA wajib, mengembalikan `mfaRequired: true`. |
+| POST | `/api/v1/auth/login` | Masuk. Wajib header `Idempotency-Key`. Sukses menyetel cookie `access_token` + `refresh_token` (HttpOnly). Jika MFA wajib, mengembalikan `mfaRequired: true` dan menyetel cookie tantangan `nalbook_mfa`. |
+| POST | `/api/v1/auth/refresh` | Rotasi refresh token. Jika MFA wajib, mengembalikan `mfaRequired: true` dan menyetel cookie tantangan. |
 | GET | `/api/v1/auth/me` | Profil dan permission user berdasarkan access token cookie |
-| POST | `/api/v1/auth/logout` | Cabut sesi (revoke session dan clear cookie) |
+| POST | `/api/v1/auth/logout` | Cabut sesi dan clear cookie. Idempoten; header `Idempotency-Key` tidak wajib. |
 | POST | `/api/v1/auth/password/forgot` | Kirim OTP reset kata sandi ke email |
 | POST | `/api/v1/auth/password/reset` | Verifikasi OTP dan simpan kata sandi baru |
-| GET | `/api/v1/auth/mfa/setup` | **Rencana.** Generate secret + URI QR TOTP (untuk aktivasi MFA) |
-| POST | `/api/v1/auth/mfa/enable` | **Rencana.** Aktifkan MFA dengan verifikasi OTP |
-| DELETE | `/api/v1/auth/mfa` | **Rencana.** Nonaktifkan MFA (perlu kata sandi + OTP) |
-
-> Catatan status: endpoint MFA di atas serta endpoint verifikasi tantangan MFA belum diimplementasikan. Login/refresh hanya mengembalikan `mfaRequired: true` ketika MFA diperlukan. Kewajiban header `Idempotency-Key` pada login/logout juga belum diimplementasikan.
+| POST | `/api/v1/auth/mfa/verify` | Verifikasi kode autentikator dari cookie tantangan, lalu set cookie sesi |
+| GET | `/api/v1/auth/mfa/setup` | Ambil atau buat secret + URI `otpauth://` untuk aktivasi MFA |
+| POST | `/api/v1/auth/mfa/enable` | Aktifkan MFA dengan verifikasi kode |
+| DELETE | `/api/v1/auth/mfa` | Nonaktifkan MFA (kata sandi + kode); ditolak jika peran mewajibkan MFA |
 
 Respons login menyimpan token dalam cookie dan mengembalikan objek `user` (tanpa token mentah).
 
