@@ -193,6 +193,14 @@ baris awalnya ditandai ●.
 Prioritas: P0 = rilis pertama (mesin kertas kerja badan sampai LK komersial/fiskal),
 P1 = rilis kedua (pajak bulanan penuh, SPT, checklist layanan), P2 = setelahnya.
 
+### 9.0 Autentikasi
+
+| ID | Kebutuhan | Prioritas |
+| --- | --- | --- |
+| FR-AUTH-01 | Login email + password **tanpa register**; akun dibuat administrator lewat seed (nama, email, password, `role=admin` untuk seed pertama) | P0 ✅ |
+| FR-AUTH-02 | Sesi cookie httpOnly: access token pendek (15 menit) + refresh token berotasi (7 hari, hash disimpan di tabel `users`, satu sesi aktif per user) | P0 ✅ |
+| FR-AUTH-03 | Halaman terproteksi mengarahkan ke login bila sesi tidak valid; gagal login berpesan generik dan akun terkunci sementara setelah 5× gagal | P0 ✅ |
+
 ### 9.1 Klien, engagement, dan master data
 
 | ID | Kebutuhan | Prioritas |
@@ -355,7 +363,7 @@ Inti data:
 
 | Kelompok | Entitas utama |
 | --- | --- |
-| Organisasi & akses | Organisasi konsultan, Pengguna, Peran |
+| Pengguna (fase auth) | Tabel `users` saja: email, hash password, role, hash refresh token, pengaman login. Organisasi/peran per klien menyusul modul 01 |
 | Klien & engagement | Klien (WP Badan/OP), Engagement (paket jasa, tahun pajak), PeriodeBuku, ChecklistLayanan |
 | Master | Akun (COA + pemetaan), TarifPajak, TemplateKlien |
 | Sumber transaksi | BukuKasBank, TransaksiBuku, FakturPenjualan, BarisPembelian, BiayaNonMutasi, StokOpname |
@@ -428,6 +436,9 @@ Sudah diasumsikan di versi 0.2 (silakan koreksi bila berbeda):
   aplikasi hanya menghitung, mencatat, melacak status, dan mengarsipkan BPE.
 - Tarif, PTKP, dan kelompok penyusutan fiskal di file adalah contoh konfigurasi
   periode 2025, wajib divalidasi terhadap ketentuan berlaku per tahun pajak.
+- Autentikasi fase awal login-only: tidak ada register atau lupa password;
+  akun dibuat lewat seed, satu sesi aktif per user (login perangkat lain
+  mencabut sesi sebelumnya).
 
 Pertanyaan terbuka:
 
@@ -470,7 +481,8 @@ didokumentasikan di `docs/feat/`.
 ## 17. Langkah berikutnya
 
 1. Konfirmasi asumsi dan pertanyaan terbuka bab 15, terutama 1–4.
-2. Kunci keputusan teknis di `docs/TRD.md` (database, auth, penyimpanan file).
+2. Keputusan database & auth terkunci di `docs/TRD.md` (PostgreSQL + Drizzle;
+   cookie + refresh login-only). Sisa: penyimpanan file (D-3).
 3. Kerjakan rencana `docs/plans/01`–`02` (setup klien/COA dan buku kas/bank)
    sebagai prototipe pertama; buku kas/bank dan WS adalah layar tersering dipakai.
 4. Siapkan fixture golden file dari `LK - FINAL.xlsx` untuk menguji aturan bab 10.

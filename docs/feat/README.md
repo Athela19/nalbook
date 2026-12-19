@@ -5,17 +5,12 @@ terverifikasi**, sesuai konvensi di `AGENTS.md`.
 
 ## Status saat ini (19 Desember 2026)
 
-**Belum ada fitur aplikasi yang dibuat.** `app/` masih berupa template bawaan
-`create-next-app` (halaman selamat datang Next.js) — itu bukan fitur Pajakin
-dan tidak dicatat di sini.
-
-Yang sudah selesai pada tahap ini adalah dokumentasi awal:
-
-- `docs/PRD.md` v0.2 — kebutuhan dari `KERTAS KERJA.xlsx`, `LK - FINAL.xlsx`,
-  dan katalog jasa `JASA.md`
-- `docs/TRD.md` v0.2 dan `docs/ERD.md` v0.2 — rancangan teknis dan model data
-- Struktur `docs/plans/` (rencana fitur, belum dibuat) dan `docs/refs/`
-  (referensi read-only)
+- `00-auth-login.md` — **autentikasi login selesai**: cookie access +
+  refresh token, satu tabel `users` di PostgreSQL, seed admin, tanpa
+  register. Ini fondasi modul 01; setup klien/COA belum dikerjakan.
+- Dokumentasi awal: `docs/PRD.md`, `docs/TRD.md`, `docs/ERD.md` (diselaraskan
+  dari `KERTAS KERJA.xlsx`, `LK - FINAL.xlsx`, `JASA.md` di `docs/refs/`).
+- Modul 02–12 di `docs/plans/` belum dibuat.
 
 ## Format catatan fitur
 

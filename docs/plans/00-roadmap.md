@@ -9,7 +9,7 @@ tandai file rencana ini.
 
 | No | Modul | Acuan PRD | Rilis | Status |
 | --- | --- | --- | --- | --- |
-| 01 | Setup klien, COA, pemetaan & tarif | FR-01…FR-08 | 1 | Belum dibuat |
+| 01 | Setup klien, COA, pemetaan & tarif | FR-01…FR-08, FR-AUTH-01…03 | 1 | Sebagian — fondasi auth selesai (`docs/feat/00-auth-login.md`); setup klien/COA belum |
 | 02 | Buku kas & bank | FR-10…FR-17, FR-23 | 1 | Belum dibuat |
 | 03 | Buku penjualan, pembelian, biaya non-mutasi & subledger | FR-18…FR-22 | 1–2 | Belum dibuat |
 | 04 | Neraca lajur & jurnal penyesuaian | FR-30…FR-33, FR-40…FR-43 | 1 | Belum dibuat |
@@ -24,10 +24,12 @@ tandai file rencana ini.
 
 ## Fondasi sebelum modul 01 (bagian dari modul 01)
 
-- Putuskan D-1…D-4 di `docs/TRD.md` bab 11 (ORM/DB, auth, storage, grid).
-- Tambahkan dependensi di `package.json`, skema DB awal dari `docs/ERD.md`,
-  layout ber-login, dan struktur folder `src/server/modules/` (TRD bab 3).
+- D-1 & D-2 selesai (19 Des 2026): PostgreSQL + Drizzle, auth custom
+  cookie+refresh. D-3 (storage) dan D-4 (grid) masih terbuka di TRD bab 11.
+- Dependensi fondasi, tabel `users`, Proxy + halaman login, dan struktur
+  `src/server/` selesai — lihat `docs/feat/00-auth-login.md`.
 - Catat keputusan & dependensi baru di `docs/feat/` saat fondasi selesai.
+  (Sisa fondasi modul 01: setup klien/COA di bawah.)
 
 ## Kriteria roadmap selesai
 

@@ -1,0 +1,13 @@
+export const MESSAGES = {
+  AUTH_INVALID_CREDENTIALS: "Email atau kata sandi salah.",
+  AUTH_SESSION_EXPIRED: "Sesi berakhir, silakan masuk kembali.",
+  VALIDATION_INVALID_DATA: "Data yang dimasukkan tidak valid.",
+  COMMON_NETWORK_ERROR: "Gagal terhubung ke server.",
+  COMMON_LOGIN_FAILED: "Gagal masuk ke akun.",
+  ENV_DATABASE_URL_MISSING: "DATABASE_URL belum diatur di file .env.",
+  ENV_AUTH_SECRET_INVALID: "AUTH_SECRET harus minimal 32 karakter di file .env.",
+  SEED_EMAIL_REQUIRED: "SEED_ADMIN_EMAIL wajib diisi di file .env.",
+  SEED_PASSWORD_REQUIRED: "SEED_ADMIN_PASSWORD wajib diisi minimal 8 karakter di file .env.",
+} as const;
+
+export type MessageKey = keyof typeof MESSAGES;

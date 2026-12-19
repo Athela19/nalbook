@@ -1,6 +1,6 @@
 # 01 — Setup Klien, COA, Pemetaan & Tarif
 
-Status: **BELUM DIBUAT** · Rilis 1 · Acuan: PRD FR-01…FR-08, BR-12; TRD bab 3–4; ERD: `klien`, `periode_buku`, `akun`, `baris_laporan`, `tarif_pajak`, `saldo_awal_akun`.
+Status: **SEBAGIAN** — fondasi auth (DB, login cookie+refresh, layout ber-login, tabel `users`, seed admin) selesai 19 Des 2026, lihat `docs/feat/00-auth-login.md`. Cakupan 2–6 belum dibuat. · Rilis 1 · Acuan: PRD FR-01…FR-08 + FR-AUTH-01…03, BR-12; TRD bab 3–4, 8.1; ERD: `users` (selesai), `klien`, `periode_buku`, `akun`, `baris_laporan`, `tarif_pajak`, `saldo_awal_akun` (belum).
 
 ## Tujuan
 
@@ -15,7 +15,7 @@ kode angka di file lama.
 
 ## Cakupan
 
-1. Fondasi TRD bab 3: DB, auth + peran, struktur folder modul, layout ber-login.
+1. Fondasi TRD bab 3: ~~DB, auth + peran, struktur folder modul, layout ber-login~~ — auth login-only selesai (satu tabel `users`, kolom `role`); peran per klien/organisasi menyusul bersama cakupan 2.
 2. CRUD klien (Badan/OP), periode buku, saldo awal per akun (cek D = K).
 3. COA: kode teks unik per klien, tipe, saldo normal, induk/grup, aktif/nonaktif.
 4. Template COA garmen dari WS file; baris laporan NRC/LR/versi pajak; pemetaan akun lewat dropdown (FR-04).

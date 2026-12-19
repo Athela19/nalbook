@@ -16,8 +16,8 @@ perubahan pada rilis berikutnya.
 | Komponen | Kondisi |
 | --- | --- |
 | Framework | Next.js 16.5.3 (App Router), React 19.3.1, TypeScript 5, Tailwind CSS 4 |
-| Halaman | `app/page.tsx` masih template bawaan `create-next-app`; belum ada fitur internal |
-| Backend/data | Belum ada database, ORM, auth, storage, library Excel/PDF |
+| Halaman | Halaman utama terproteksi + `/login` aktif (fondasi auth, `docs/feat/00-auth-login.md`); fitur kertas kerja belum ada |
+| Backend/data | PostgreSQL via `DATABASE_URL` + Drizzle (tabel `users` terpasang), auth cookie+refresh aktif; storage & library Excel/PDF belum ada |
 | Dokumentasi | `docs/PRD.md`, `docs/TRD.md` (file ini), `docs/ERD.md`; folder `docs/feat`, `docs/plans`, `docs/refs` |
 
 Konvensi Next.js mengikuti dokumentasi bawaan paket di
@@ -59,9 +59,9 @@ bukan saling memanggil route handler.
 
 | Kebutuhan | Pilihan | Alasan / status |
 | --- | --- | --- |
-| Database | PostgreSQL 16+ | Agregasi WS/pivot/equalisasi berat di sisi SQL; relasional; gratis. **[putuskan: hosting]** |
-| ORM & migrasi | Drizzle ORM + drizzle-kit **[putuskan vs Prisma]** | Ringan, skema TS sesuai stack, SQL eksplisit untuk agregasi. |
-| Auth | Library auth untuk Next (Auth.js) + sesi server **[putuskan: provider]** | Login email/password internal v1; OIDC bila tersedia. Semua pemeriksaan peran di server. |
+| Database | PostgreSQL via `DATABASE_URL` (hosted Neon, `sslmode=require`) ✅ | Agregasi WS/pivot/equalisasi berat di sisi SQL. Tanpa Docker (keputusan pemilik). |
+| ORM & migrasi | Drizzle ORM + drizzle-kit ✅ (bukan Prisma) | Query builder + SQL mentah untuk agregasi kompleks; skema TS sesuai stack. |
+| Auth | Custom cookie + JWT (`jose`) + refresh token ✅ (bukan Auth.js) | Login-only tanpa register, satu tabel `users` (bab 8.1). |
 | Penyimpanan file | Object storage kompatibel S3 (MinIO lokal/dev, S3 prod), diakses lewat satu interface `Storage` | Dokumen arsip, BPE, file impor mentah. **[putuskan: provider]** |
 | Excel baca | SheetJS (`xlsx`) | Membaca semua sheet KK/LK, tanggal serial Excel, paste dua arah. |
 | Excel tulis | ExcelJS | Styling ekspor (header, format rupiah, lebar kolom, freeze pane) meniru file referensi. |
@@ -69,7 +69,7 @@ bukan saling memanggil route handler.
 | Uang | `numeric(19,2)` di DB; desimal string/`decimal.js` di TS | BR-12: bukan float JS. |
 | Kisi data | Komponen tabel custom + virtualisasi baris untuk grid besar **[putuskan: library grid]** | Buku kas bisa 50.000 baris/periode (PRD bab 11). |
 | Pengujian | Vitest (unit engine), integrasi impor golden file, Playwright (e2e, fase lanjut) | Lihat bab 10. |
-| Dev lokal | `docker-compose` untuk PostgreSQL + MinIO **[putuskan: perlu/tidak]** | Satu perintah menjalankan prasyarat. |
+| Dev lokal | PostgreSQL eksternal via `DATABASE_URL`; **tanpa Docker** ✅ | `sslmode=require` untuk hosted PG yang mewajibkan SSL; Pool aplikasi memasang SSL untuk host non-loopback. |
 
 Tidak ada dependensi yang ditambahkan sebelum rencana di `docs/plans/` terkait
 dijalankan; setiap penambahan dicatat di file `docs/feat/`-nya.
@@ -262,6 +262,40 @@ dan dilayani lewat Route Handler berotorisasi (bukan URL publik).
 `jejak_audit` mencatat `pengguna_id`, aksi, entitas, sebelum/sesudah ringkas
 (untuk nominal: nilai lama/baru).
 
+### 8.1 Autentikasi login-only (terimplementasi, `docs/feat/00-auth-login.md`)
+
+- **Tanpa register.** Akun dibuat lewat `npm run db:seed` dari env lokal
+  (`SEED_ADMIN_NAME/EMAIL/PASSWORD`; default email `admin@pajakin.local`,
+  `role=admin`). Password tidak pernah ditulis di repo — hanya hash Argon2id.
+- **Access token:** JWT HS256 (`jose`) 15 menit, payload `{sub, role}`,
+  cookie `pajakin_access` httpOnly `Path=/`.
+- **Refresh token:** opaque 7 hari, cookie `pajakin_refresh` httpOnly
+  `Path=/api/auth`; di DB hanya hash HMAC-nya pada baris `users` yang sama
+  (satu sesi aktif per user). Rotasi setiap refresh; replay token lama
+  ditoleransi 10 detik (refresh ganda), setelah itu sesi dicabut.
+- **Endpoint:** `POST /api/auth/login | refresh | logout`,
+  `GET /api/auth/me`. Error login generik; 5× gagal → kunci 15 menit
+  (kolom `failed_login_count`/`locked_until` di `users`).
+- **Format response seragam:** semua endpoint membalas envelope
+  `{ ok, data }` (sukses) atau `{ ok: false, code, message }` (gagal)
+  lewat helper `src/server/api/response.ts`. Seluruh teks pesan response
+  hanya boleh berada di satu file `src/lib/messages.ts` (diimpor server
+  dan client; client menampilkan `message` dari API, fallback ke konstanta
+  yang sama). Teks UI statis bukan response dan tetap di komponen.
+- **Penjagaan:** `proxy.ts` hanya optimistic check keberadaan cookie;
+  verifikasi sebenarnya di DAL `getCurrentUser()` (JWT + user aktif di DB,
+  di-cache per request). Halaman utama memasang `SessionRefresher` untuk
+  rotasi senyap bila access token kedaluwarsa tetapi refresh masih valid.
+- **Env:** `DATABASE_URL`, `AUTH_SECRET` (≥32 karakter, untuk signing JWT
+  dan HMAC refresh), `SEED_ADMIN_*`. Lihat `.env.example`.
+- **UI login:** mode terang saja (tidak ada dark mode); warna primary
+  `#0D1C2E`, error `#D92732`. Heading “Masuk” rata tengah; tombol submit
+  nonaktif sampai email berformat valid dan password terisi, lalu saat
+  loading mengecil menjadi lingkaran spinner (transisi 300ms) dan kembali
+  normal bila gagal; state loading direset saat pengguna kembali ke
+  `/login`. Pesan error tampil rata tengah di bawah tombol. Komponen UI
+  auth berada di `src/components/auth/`.
+
 ## 9. Kinerja dan batasan
 
 - Agregasi WS/laporan dilakukan di SQL (`GROUP BY akun, sumber`) dengan indeks
@@ -297,8 +331,8 @@ dan dilayani lewat Route Handler berotorisasi (bukan URL publik).
 
 | # | Keputusan | Opsi yang disiapkan TRD |
 | --- | --- | --- |
-| D-1 | ORM & hosting DB | Drizzle + PostgreSQL terkelola / lokal **[putuskan]** |
-| D-2 | Auth provider & model pengguna | Auth.js kredensial internal v1 / OIDC perusahaan **[putuskan]** |
+| D-1 | ORM & hosting DB | ✅ Diputuskan 19 Des 2026: PostgreSQL (Neon via `DATABASE_URL`) + Drizzle + drizzle-kit, **bukan Prisma** (query kompleks memakai SQL eksplisit); tanpa Docker. |
+| D-2 | Auth provider & model pengguna | ✅ Diputuskan 19 Des 2026: custom login-only cookie + JWT + refresh token (bukan Auth.js), satu tabel `users`, akun via seed — bab 8.1. |
 | D-3 | Object storage | MinIO (dev) → S3-compatible (prod) **[putuskan provider]** |
 | D-4 | Library grid | Komponen custom vs library grid komersial/OSS **[putuskan sebelum rencana 02]** |
 | D-5 | Isi ekspor: nilai saja atau nilai+rumus | Per profil ekspor **[putuskan]** |

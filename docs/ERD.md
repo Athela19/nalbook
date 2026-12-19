@@ -11,9 +11,6 @@ Semua tabel memiliki `id` (UUID/identity), `dibuat_pada`, `diubah_pada`, dan
 
 ```mermaid
 erDiagram
-    ORGANISASI ||--o{ KLIEN : menaungi
-    ORGANISASI ||--o{ PENGGUNA_ORGANISASI : memiliki
-    PENGGUNA ||--o{ PENGGUNA_ORGANISASI : anggota
     KLIEN ||--o{ PERIODE_BUKU : punya
     KLIEN ||--o{ ENGAGEMENT : dikerjakan
     KLIEN ||--o{ AKUN : "COA per klien"
@@ -47,13 +44,17 @@ erDiagram
 
 ## 2. Tabel utama
 
-### Organisasi dan akses
+### Pengguna — terimplementasi (satu tabel, login-only)
+
+Tabel organisasi/`pengguna_organisasi` pada rancangan awal **ditunda** ke
+modul 01 lanjutan; fase auth saat ini hanya memakai satu tabel berikut
+(migrasi Drizzle `0000`, lihat `docs/feat/00-auth-login.md`):
 
 | Tabel | Kolom penting | Catatan |
 | --- | --- | --- |
-| `organisasi` | `id`, `nama` | Satu penyedia jasa = satu organisasi pada tahap awal (TRD D-7) |
-| `pengguna` | `email` unik, `nama`, `hash_kata_sandi`/ref OIDC | Tanpa data klien |
-| `pengguna_organisasi` | `pengguna_id`, `organisasi_id`, `peran` (`admin`, `pembukuan`, `pajak`, `reviewer`, `klien_baca`), `klien_id` nullable untuk peran klien | Penugasan klien bila peran bukan admin (TRD bab 8) |
+| `users` | `id` uuid PK, `email` varchar(320) unik, `name`, `password_hash` (Argon2id), `role` varchar default `admin`, `is_active` bool default true | Login identifier = email; akun hanya dari seed, tidak ada register |
+| `users` (sesi) | `refresh_token_hash`, `refresh_token_prev_hash`, `refresh_token_prev_rotated_at`, `refresh_token_expires_at` | Satu sesi aktif per user; hanya hash token yang disimpan |
+| `users` (pengaman) | `failed_login_count` int, `locked_until`, `last_login_at`, `created_at`, `updated_at` | Kunci 15 menit setelah 5× gagal login |
 
 ### Klien, periode, engagement
 
