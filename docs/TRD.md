@@ -1,0 +1,324 @@
+# TRD — Pajakin: Rancangan Teknis
+
+Versi 0.2 · 19 Desember 2026 · Status: draf, keputusan bertanda **[putuskan]** menunggu konfirmasi pemilik
+Acuan: [`docs/PRD.md`](./PRD.md) (kebutuhan FR/BR), [`docs/ERD.md`](./ERD.md) (model data),
+[`docs/refs/`](./refs) (file referensi), katalog jasa di `docs/refs/JASA.md`.
+
+## 1. Tujuan dokumen
+
+Menjabarkan **bagaimana** aplikasi dibangun: arsitektur, stack, model data,
+mesin perhitungan, impor/ekspor Excel, keamanan, dan strategi pengujian —
+cukup rinci untuk mulai membangun Rilis 1 (`docs/plans/`), tanpa menutup
+perubahan pada rilis berikutnya.
+
+## 2. Kondisi saat ini (terverifikasi)
+
+| Komponen | Kondisi |
+| --- | --- |
+| Framework | Next.js 16.5.3 (App Router), React 19.3.1, TypeScript 5, Tailwind CSS 4 |
+| Halaman | `app/page.tsx` masih template bawaan `create-next-app`; belum ada fitur internal |
+| Backend/data | Belum ada database, ORM, auth, storage, library Excel/PDF |
+| Dokumentasi | `docs/PRD.md`, `docs/TRD.md` (file ini), `docs/ERD.md`; folder `docs/feat`, `docs/plans`, `docs/refs` |
+
+Konvensi Next.js mengikuti dokumentasi bawaan paket di
+`node_modules/next/dist/docs/` (dibaca sebelum menulis kode):
+
+- Halaman/layout adalah **Server Components** secara default; interaktivitas
+  browser (grid kas, editor jurnal) memakai **Client Components** (`"use client"`).
+- Mutasi dari form memakai **Server Actions**; upload/impor, ekspor, dan
+  endpoint file memakai **Route Handlers** (`app/**/route.ts`) — bukan API
+  terpisah pada versi awal.
+- Data hanya diakses dari server; secret tidak pernah dikirim ke client.
+
+## 3. Keputusan arsitektur
+
+### 3.1 Bentuk aplikasi: modular monolith di Next.js
+
+Satu aplikasi Next.js App Router, dipisah per modul domain (bukan microservice):
+
+```
+app/                      # routing saja (tipis)
+  (authenticated)/        # layout ber-login: beranda, klien, kertas kerja, pajak, SPT, arsip
+  api/                    # route handlers: impor, ekspor, unduh/unggah dokumen
+src/
+  server/                 # data layer & business logic (server-only)
+    db/                   # skema & klien DB
+    auth/                 # sesi & peran
+    modules/
+      klien/  akun/  kasbank/  penjualan/  pembelian/  ws/  adj/
+      aset/   pajak/  laporan/  spt/        arsip/      impor/  ekspor/
+  components/             # UI bersama (grid, tabel laporan, dialog)
+  lib/                    # util murni: uang, tanggal, format id-ID, kode akun
+```
+
+Aturan: `app/` tidak berisi logika bisnis; logika berada di `src/server/modules/*`
+dan dapat diuji tanpa HTTP. Modul berkomunikasi lewat fungsi service + query DB,
+bukan saling memanggil route handler.
+
+### 3.2 Stack yang diusulkan
+
+| Kebutuhan | Pilihan | Alasan / status |
+| --- | --- | --- |
+| Database | PostgreSQL 16+ | Agregasi WS/pivot/equalisasi berat di sisi SQL; relasional; gratis. **[putuskan: hosting]** |
+| ORM & migrasi | Drizzle ORM + drizzle-kit **[putuskan vs Prisma]** | Ringan, skema TS sesuai stack, SQL eksplisit untuk agregasi. |
+| Auth | Library auth untuk Next (Auth.js) + sesi server **[putuskan: provider]** | Login email/password internal v1; OIDC bila tersedia. Semua pemeriksaan peran di server. |
+| Penyimpanan file | Object storage kompatibel S3 (MinIO lokal/dev, S3 prod), diakses lewat satu interface `Storage` | Dokumen arsip, BPE, file impor mentah. **[putuskan: provider]** |
+| Excel baca | SheetJS (`xlsx`) | Membaca semua sheet KK/LK, tanggal serial Excel, paste dua arah. |
+| Excel tulis | ExcelJS | Styling ekspor (header, format rupiah, lebar kolom, freeze pane) meniru file referensi. |
+| PDF | Cetak dari halaman laporan (`window.print` + stylesheet) v1; generator PDF bila perlu **[putuskan]** | Hindari dependensi berat di awal. |
+| Uang | `numeric(19,2)` di DB; desimal string/`decimal.js` di TS | BR-12: bukan float JS. |
+| Kisi data | Komponen tabel custom + virtualisasi baris untuk grid besar **[putuskan: library grid]** | Buku kas bisa 50.000 baris/periode (PRD bab 11). |
+| Pengujian | Vitest (unit engine), integrasi impor golden file, Playwright (e2e, fase lanjut) | Lihat bab 10. |
+| Dev lokal | `docker-compose` untuk PostgreSQL + MinIO **[putuskan: perlu/tidak]** | Satu perintah menjalankan prasyarat. |
+
+Tidak ada dependensi yang ditambahkan sebelum rencana di `docs/plans/` terkait
+dijalankan; setiap penambahan dicatat di file `docs/feat/`-nya.
+
+## 4. Model data (ringkasan; detail di ERD.md)
+
+Prinsip:
+
+1. **Semua data terikat klien** (`klien_id`) dan, untuk data periode, **periode buku**
+   (`periode_id`). Query modul selalu difilter keduanya — isolasi multi-klien
+   bukan tempelan (PRD FR-01, bab 13).
+2. **Kode akun adalah teks** (`varchar`), unik per klien. Kepala/kategorisasi
+   dipertahankan sebagai akun bertipe `grup` (1100, 1120, 1150, dst.) seperti WS.
+3. **Transaksi sumber adalah fakta**; jurnal adalah derivasi yang dapat dibuat
+   ulang. Setiap baris jurnal menyimpan `sumber_tipe` + `sumber_id` agar
+   drill-down (FR-31) dan pembuatan ulang ADJ otomatis (FR-43) tetap konsisten.
+4. **Nominal** `numeric(19,2)`; tanggal `date`; created/updated oleh + waktu
+   pada semua tabel yang bisa diubah.
+
+Kelompok entitas (nama tabel usulan):
+
+| Kelompok | Tabel kunci |
+| --- | --- |
+| Organisasi | `organisasi`, `pengguna`, `pengguna_organisasi` (peran per organisasi) |
+| Klien & periode | `klien`, `periode_buku`, `engagement`, `checklist_layanan` |
+| Master | `akun` (+ pemetaan: `akun_baris_nrc`, `akun_baris_lr`, `akun_grup_pajak`), `tarif_pajak`, `template_klien` |
+| Buku kas/bank | `buku_kas_bank`, `transaksi_buku` (tanggal, keterangan, akun_lawan, pihak_nama, masuk, keluar, buku_id, sumber_buku dinyatakan oleh buku) |
+| Penjualan/pembelian | `faktur_penjualan`, `baris_pembelian` (kategori, masa), `biaya_non_mutasi`, `stok_opname` |
+| Jurnal | `jurnal` (nomor, tanggal, kategori ADJ 1–6, sumber), `baris_jurnal` (akun, debet, kredit) |
+| Aset | `aset_tetap`, `jadwal_penyusutan` (per periode × komersial/fiskal) |
+| Pajak | `pajak_bulanan` (masa × jenis × DPP × tarif × pajak), `omzet_final` (entitas × masa × fix/terlapor), `bukti_potong`, `koreksi_fiskal` |
+| SPT & penyelesaian | `perhitungan_spt` (parameter hasil hitung, bukan file), `pembayaran_pajak` (billing, nominal, status), `pelaporan_spt` (coretax, BPE) |
+| Arsip & kontrol | `dokumen_arsip`, `temuan`, `skenario_tax_planning`, `batch_impor`, `jejak_audit` |
+
+Derivasi, bukan tabel utama: neraca lajur, pivot bulanan, subledger piutang/hutang,
+equalisasi, dan laporan adalah **query agregasi** atas tabel fakta + pemetaan akun.
+Snapshot hasil hanya disimpan setelah periode dikunci (untuk PDF/ekspor yang
+reproduktibel), bukan untuk perhitungan harian.
+
+### Indeks minimum
+
+- `transaksi_buku (periode_id, buku_id, tanggal)`, `(periode_id, akun_lawan_id)`, `(periode_id, pihak_nama)`
+- `faktur_penjualan (periode_id, tanggal)`, `(periode_id, customer_nama)`
+- `baris_jurnal (jurnal_id)`, `(akun_id)`; `jurnal (periode_id, sumber_tipe, sumber_id)`
+- `baris_pembelian (periode_id, masa, kategori)`
+- `pajak_bulanan (klien_id, masa, jenis_pajak)` unik; `omzet_final (klien_id, entitas, masa)` unik
+- `akun (klien_id, kode)` unik; `periode_buku (klien_id, tahun_pajak)` unik per engagement
+
+## 5. Mesin perhitungan
+
+### 5.1 Jurnal derivasi (BR-01, BR-02)
+
+- Buku kas/bank: satu baris `transaksi_buku` → satu jurnal 2 baris
+  (akun buku × akun lawan) dengan `sumber_tipe='transaksi_buku'`.
+  Uang masuk: D akun buku / K akun lawan. Uang keluar: kebalikannya.
+- Penjualan: faktur → jurnal pada tanggal faktur:
+  D piutang dagang (neto setelah diskon/konsinyasi/fee dan PPh makloon sesuai
+  kolom file), K penjualan (per kode akun penjualan), dengan ongkir ke
+  pendapatan/biaya pengiriman mengikuti pemetaan klien.
+- Pembelian: rekap per kategori per masa (atau per faktur pembelian bila tersedia)
+  → D pembelian/persediaan/biaya maklun, K hutang dagang/maklun.
+- Pembayaran piutang/hutang lewat kas sudah tercakup BR-02 — tidak diakui ulang.
+- ADJ manual/templat: jurnal biasa dengan `kategori` 1–6 sesuai file
+  (penjualan, pembelian/biaya, persediaan, reclass, hutang pajak, penyusutan).
+  Jurnal templat yang bersumber modul (penyusutan, hutang pajak, penjualan dari
+  buku) dibuat/diubah oleh service modulnya; input manual mengunci nominalnya.
+
+### 5.2 Neraca lajur (BR-03)
+
+WS adalah agregasi `baris_jurnal` per akun untuk satu periode, dipecah per
+`sumber_tipe`/buku untuk kolom mutasi seperti file:
+saldo awal (dari saldo awal akun, FR-06) + ΣD/ΣK per sumber + ΣD/ΣK ADJ →
+total D/K → saldo akhir D atau K. Saldo awal periode berikutnya = saldo akhir
+periode sebelumnya yang dikunci (atau saldo awal baru dari template).
+
+Kolom rekonsiliasi (FR-32) membandingkan saldo akhir akun dengan bukti eksternal
+per akun: saldo buku kas vs rekening koran, piutang vs subledger, persediaan vs
+stok opname, hutang vs subledger. Bukti disimpan sebagai angka terinput
+(`rekonsiliasi_akun` per periode/akun) — sumbernya impor atau ketik manual.
+
+### 5.3 Laporan (BR-04, BR-05, BR-09)
+
+- Pemetaan akun → baris disimpan sebagai FK ke baris laporan template klien
+  (`akun.baris_nrc_id`, `akun.baris_lr_id`, `akun.grup_pajak`), bukan teks (FR-04).
+- NRC: Σ akun per baris aset (sisi D−K) dan hutang/modal (K−D); baris laba
+  periode berjalan dihitung dari LR dan ditambah ke modal di NRC.
+- LR manufaktur: baris-baris pembelian/persediaan diambil dari saldo akun
+  persediaan & pembelian sesuai pemetaan khusus HPP (FR-71): persediaan awal
+  = saldo awal akun persediaan, persediaan akhir = −saldo akhir akun persediaan,
+  pembelian = saldo akun pembelian. Pemetaan ini bagian dari template klien,
+  bukan rumus global.
+- Komersial/Koreksi/Fiskal: Fiskal = Komersial + koreksi (BR-09) dari tabel
+  `koreksi_fiskal` per akun; % penjualan = baris ÷ penjualan komersial.
+- Versi pajak: agregasi ulang dari akun dengan `grup_pajak` (mis. Kas dan Bank,
+  Hutang, Hutang Pajak pada NRC-PAJAK file), bukan dari teks klasifikasi.
+- Komparasi Data ORI (FR-73): angka internal klien diimpor sebagai dataset
+  terpisah (`data_ori_baris`: laporan, baris, kolom, nilai) lalu dibandingkan
+  baris per baris; selisih adalah hasil query, bukan sel formula.
+
+### 5.4 Pajak (BR-06…BR-08, FR-60…FR-63)
+
+- `tarif_pajak` bertanggal berlaku: `jenis`, `berlaku_dari`, `berlaku_sampai`,
+  `tarif_persen`, `parameter` (objek kecil ter-typed per jenis, mis. batas
+  omzet final UMKM, kelompok aset fiskal, PTKP per status).
+- `pajak_bulanan` dihitung dari DPP terinput/impor × tarif berlaku pada masa itu.
+  Nilai contoh file (tetap 6% dari DPP, tenaga ahli 2,5%, PPh 23 2%, final 0,5%)
+  hanya menjadi baris konfigurasi awal, dapat diubah per klien/masa.
+- `omzet_final` per entitas omzet (klien dapat punya >1, kasus Pak Frans pada
+  file): omzet buku, omzet terlapor, terutang, status. Entitas omzet = kolom
+  bebas per klien, bukan akun.
+- Hutang pajak masa Desember dijurnal otomatis dari `pajak_bulanan` masa 12
+  (dan PPh 4(2) final dari `omzet_final`) ke akun hutang pajak pemetaan klien.
+- Equalisasi (FR-62) adalah query berpasangan terdefinisi:
+  (rekap pajak masa vs mutasi akun gaji/upah/biaya terkait),
+  (penjualan LR vs DPP omzet final), (tenaga ahli+maklun vs DPP PPh 21 tenaga ahli).
+  Hasilnya disimpan sebagai baris `temuan`/penjelasan, bukan angka edit di laporan.
+
+### 5.5 SPT dan Tax Planning (FR-80…FR-87, rilis 3–4)
+
+- Perhitungan sebagai fungsi murni atas data periode + tarif konfigurasi:
+  OP — PTKP per status, PKP, tarif progresif, kredit bukti potong;
+  Badan — laba fiskal, kompensasi kerugian, tarif badan vs final UMKM,
+  kredit PPh 22/23/25, PPh 29.
+- Hasil tersimpan sebagai `perhitungan_spt` (parameter & hasil) agar draft SPT
+  dapat dicetak ulang tanpa menghitung ulang dari data yang mungkin sudah berubah;
+  perubahan data setelah hitung menandai draft “perlu hitung ulang”.
+- Checklist, billing, pembayaran, pelaporan/BPE adalah data pencatatan biasa
+  (bab 4), tidak ada panggilan API ke DJP/Coretax.
+- Tax Planning: `skenario_tax_planning` menyimpan asumsi proyeksi (penjualan,
+  biaya, laba) dan hasil hitung; laporan digabung dari temuan & equalisasi.
+
+## 6. Impor Excel
+
+Endpoint: Route Handler `POST /api/impor/:jenis` menerima upload → simpan mentah
+ke storage dengan `batch_impor` → parsing di server.
+
+1. **Deteksi jenis file** dari nama sheet & baris header
+   (KK 15 sheet, buku penjualan, buku pembelian bulanan, WS bulanan internal,
+   mutasi bank, stok opname, data ORI laporan).
+2. **Pemetaan kolom** tersimpan per `(klien_id, jenis_file, nama_sheet)` —
+   pengguna memetakan header sumber ke kolom tujuan sekali, dipakai berikutnya.
+3. **Pratinjau & validasi** sebelum commit: baris ditolak/diperbaiki ditampilkan
+   dengan nomor baris sumber dan alasannya (FR-94, FR-05). Tidak ada penulisan
+   parsial diam-diam: batch `belum-commit | ter-commit | gagal`.
+4. **Normalisasi wajib**:
+   - Kode akun float → teks 2 desimal (`1170.08999…` → `1170.08`,
+     `6200.17100003` → `6200.17`), lalu cek tabrakan
+     (`6200.02` untuk Gaji **dan** Upah pada contoh file wajib diputus pengguna:
+     buat kode baru / gabung), nama di-trim, kode kosong/ganda dilaporkan.
+   - Tanggal serial Excel (mis. 45660, 45972) → `date`; tanggal 0/1900 → error
+     yang harus diperbaiki.
+   - Angka teks format Indonesia (titik ribuan, koma desimal, `()` negatif)
+     → desimal; baris total/subtotal file (mis. baris “TOTAL”, “Selisih”)
+     dilewati dengan daftar sheet/baris yang dilewati.
+5. **Idempotensi**: kunci unik + hash konten baris per batch mencegah impor
+   ganda; impor ulang menimpa batch yang belum ter-commit saja.
+6. Setiap baris terimpor menyimpan `batch_impor_id` + nomor baris sumber untuk
+   penelusuran (seperti drill-down FR-31).
+
+Kertas kerja lama (FR-94) memakai jalur sama: buku kas dari sheet BANK/KAS,
+ADJ dari sheet ADJ, aset dari PENYUSUTAN, DPP dari PAJAK.
+
+## 7. Ekspor Excel & PDF
+
+- **Profil ekspor** sebagai konfigurasi nama sheet → query:
+  profil `kertas-kerja` (15 sheet KK) dan profil `lk-final` (25 sheet LK termasuk
+  gabungan kas, rekap piutang/hutang, PP 55, equalisasi). Kolom dan urutan
+  mengikuti file referensi; judul dari klien/periode (bukan teks tertanam file).
+- Nilai selalu ditulis; rumus hanya untuk total sederhana bila profil memintanya
+  (keputusan per profil, PRD bab 15 pertanyaan 4) **[putuskan]**.
+- Ekspor adalah Route Handler yang men-stream file `.xlsx`; PDF laporan dari
+  halaman cetak laporan yang sama (bab 3.2).
+- Ekspor dilarang bila pemeriksaan kunci gagal (FR-90): UI menampilkan daftar
+  pemeriksa yang gagal, bukan file dengan selisih diam-diam.
+
+## 8. Keamanan dan otorisasi
+
+| Peran | Cakupan |
+| --- | --- |
+| Admin konsultan | Semua klien organisasinya, pengguna, tarif global |
+| Staf pembukuan | Kertas kerja klien yang ditugaskan (input/impor/ADJ) |
+| Staf pajak | Pajak bulanan, SPT, checklist, arsip pajak klien yang ditugaskan |
+| Reviewer | Baca semua modul klien tugasnya, temuan, kunci/buka periode |
+| Klien (baca, fase 4) | Hanya kliennya sendiri: status layanan, BPE, LK final |
+
+Penegakan: pemeriksaan peran dan `klien_id` ada di layer service server; UI
+hanya menyembunyikan menu. Semua service menerima konteks
+`{ pengguna_id, organisasi_id, peran }`. Upload dokumen divalidasi tipe/ukuran
+dan dilayani lewat Route Handler berotorisasi (bukan URL publik).
+`jejak_audit` mencatat `pengguna_id`, aksi, entitas, sebelum/sesudah ringkas
+(untuk nominal: nilai lama/baru).
+
+## 9. Kinerja dan batasan
+
+- Agregasi WS/laporan dilakukan di SQL (`GROUP BY akun, sumber`) dengan indeks
+  bab 4; refreshing satu akun ≤1 detik pada volume PRD bab 11.
+- Grid buku kas/bank memakai pagination server + render bertahap; tempel-dari-
+  Excel diproses di client menjadi baris batch, commit per batch.
+- Impor besar berjalan per batch dalam satu request v1; bila file > batas
+  **[putuskan: batas MB/baris]**, pecah per sheet/masa.
+- Tidak ada cache hasil laporan sebelum periode dikunci; setelah dikunci,
+  snapshot ekspor disimpan sebagai dokumen arsip.
+
+## 10. Pengujian dan bukti selesai
+
+1. **Unit** — fungsi murni: normalisasi kode akun, tanggal serial, penyusutan
+   pro-rata, HPP manufaktur, koreksi fiskal, pajak bulanan, PP 55, PPh OP/Badan.
+2. **Golden file** — fixture dari `docs/refs/LK - FINAL.xlsx`:
+   masukan = data sumber yang sama (buku kas, buku jual/beli, ADJ, pajak);
+   keluaran wajib sama dengan toleransi ±Rp1:
+   penjualan komersial **Rp1.495.119.799,99**, HPP **Rp1.154.851.769,97**,
+   laba kotor **Rp340.268.030,02**, PPh 4(2) **Rp7.475.599**,
+   laba setelah PPh 4(2) **−Rp22.023.594,26**, total ADJ debet = kredit
+   **Rp1.918.765.902,10**, NRC seimbang, hutang pajak Desember
+   (PPh 21 **Rp2.380.938**, PPh 4(2) **Rp561.049**, PPh 23 **Rp5.884**).
+3. **Integrasi impor** — file KK kosong dan LK terisi harus terimpor dengan
+   laporan normalisasi yang sama-sama masuk akal (kode float, #REF! dilewati
+   dan dilaporkan, bukan crash).
+4. **E2E** (fase lanjut) — alur staf: impor mutasi → WS → ADJ templat → terbit NRC/LR.
+5. Setiap fitur selesai wajib: lulus `npm run build` + `npm run lint`, dicatat di
+   `docs/feat/<fitur>.md` beserta cara verifikasinya, dan file rencananya di
+   `docs/plans/` ditandai selesai (lihat `AGENTS.md`).
+
+## 11. Keputusan terbuka
+
+| # | Keputusan | Opsi yang disiapkan TRD |
+| --- | --- | --- |
+| D-1 | ORM & hosting DB | Drizzle + PostgreSQL terkelola / lokal **[putuskan]** |
+| D-2 | Auth provider & model pengguna | Auth.js kredensial internal v1 / OIDC perusahaan **[putuskan]** |
+| D-3 | Object storage | MinIO (dev) → S3-compatible (prod) **[putuskan provider]** |
+| D-4 | Library grid | Komponen custom vs library grid komersial/OSS **[putuskan sebelum rencana 02]** |
+| D-5 | Isi ekspor: nilai saja atau nilai+rumus | Per profil ekspor **[putuskan]** |
+| D-6 | PDF | Cetak browser v1 vs generator **[putuskan]** |
+| D-7 | Pemisahan data klien: kolom `klien_id` vs skema per klien | Kolom `klien_id` + service filter (dipakai TRD ini) |
+
+## 12. Urutan implementasi
+
+Mengikuti `docs/plans/`:
+
+1. `00-roadmap` — fondasi (DB, auth, struktur folder bab 3).
+2. `01-setup-klien-coa` — klien, periode, COA + pemetaan + tarif.
+3. `02-buku-kas-bank` — buku kas/bank dan jurnal derivasinya.
+4. `03-buku-penjualan-pembelian` — faktur, pembelian, biaya non-mutasi, subledger.
+5. `04-neraca-lajur-adj` — WS, drill-down, rekonsiliasi, ADJ bertemplat.
+6. `05-aset-tetap-penyusutan` — aset & jurnal penyusutan otomatis.
+7. `06-pajak-bulanan-pp55-equalisasi` — pajak bulanan, omzet final, equalisasi.
+8. `07-laporan-komersial-fiskal` — NRC/LR + versi pajak + ekspor Excel.
+9. `08-spt-tahunan-op-badan` — kalkulator SPT & draft.
+10. `09-penyelesaian-layanan-arsip` — checklist `JASA.md`, billing, Coretax/BPE, arsip.
+11. `10-tax-planning` — skenario, proyeksi, laporan.
+12. `11-impor-ekspor-excel` — pemetaan impor tersimpan & profil ekspor penuh.
+13. `12-review-temuan-audit` — pemeriksaan, temuan, kunci, jejak audit.
