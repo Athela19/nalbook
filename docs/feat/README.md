@@ -7,7 +7,12 @@ terverifikasi**, sesuai konvensi di `AGENTS.md`.
 
 - `00-auth-login.md` — **autentikasi login selesai**: cookie access +
   refresh token, satu tabel `users` di PostgreSQL, seed admin, tanpa
-  register. Ini fondasi modul 01; setup klien/COA belum dikerjakan.
+  register. Ini fondasi modul 01.
+- `01-setup-klien-periode.md` — **langkah 1–2 modul 01 selesai**: enam
+  tabel dibuat via migration `0001` (klien, periode_buku, baris_laporan,
+  akun, tarif_pajak, saldo_awal_akun) dan halaman klien + periode buku
+  dengan sidebar, datagrid titik tiga, dan modal tambah klien.
+  COA/saldo awal/pemetaan/tarif/impor belum dikerjakan.
 - Dokumentasi awal: `docs/PRD.md`, `docs/TRD.md`, `docs/ERD.md` (diselaraskan
   dari `KERTAS KERJA.xlsx`, `LK - FINAL.xlsx`, `JASA.md` di `docs/refs/`).
 - Modul 02–12 di `docs/plans/` belum dibuat.

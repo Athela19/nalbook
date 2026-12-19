@@ -1,4 +1,4 @@
-# TRD — Pajakin: Rancangan Teknis
+# TRD — nalbook: Rancangan Teknis
 
 Versi 0.2 · 19 Desember 2026 · Status: draf, keputusan bertanda **[putuskan]** menunggu konfirmasi pemilik
 Acuan: [`docs/PRD.md`](./PRD.md) (kebutuhan FR/BR), [`docs/ERD.md`](./ERD.md) (model data),
@@ -93,9 +93,9 @@ Kelompok entitas (nama tabel usulan):
 
 | Kelompok | Tabel kunci |
 | --- | --- |
-| Organisasi | `organisasi`, `pengguna`, `pengguna_organisasi` (peran per organisasi) |
-| Klien & periode | `klien`, `periode_buku`, `engagement`, `checklist_layanan` |
-| Master | `akun` (+ pemetaan: `akun_baris_nrc`, `akun_baris_lr`, `akun_grup_pajak`), `tarif_pajak`, `template_klien` |
+| Pengguna | `users` (login-only, terimplementasi); `organisasi`/`pengguna_organisasi` ditunda |
+| Klien & periode | `klien`, `periode_buku` (terimplementasi, migrasi `0001`); `engagement`, `checklist_layanan` (menyusul) |
+| Master | `akun`, `baris_laporan`, `tarif_pajak`, `saldo_awal_akun` (tabel dibuat migrasi `0001`; UI/service COA, pemetaan, tarif, saldo awal menyusul di modul 01) |
 | Buku kas/bank | `buku_kas_bank`, `transaksi_buku` (tanggal, keterangan, akun_lawan, pihak_nama, masuk, keluar, buku_id, sumber_buku dinyatakan oleh buku) |
 | Penjualan/pembelian | `faktur_penjualan`, `baris_pembelian` (kategori, masa), `biaya_non_mutasi`, `stok_opname` |
 | Jurnal | `jurnal` (nomor, tanggal, kategori ADJ 1–6, sumber), `baris_jurnal` (akun, debet, kredit) |
@@ -116,7 +116,7 @@ reproduktibel), bukan untuk perhitungan harian.
 - `baris_jurnal (jurnal_id)`, `(akun_id)`; `jurnal (periode_id, sumber_tipe, sumber_id)`
 - `baris_pembelian (periode_id, masa, kategori)`
 - `pajak_bulanan (klien_id, masa, jenis_pajak)` unik; `omzet_final (klien_id, entitas, masa)` unik
-- `akun (klien_id, kode)` unik; `periode_buku (klien_id, tahun_pajak)` unik per engagement
+- `akun (klien_id, kode)` unik; `periode_buku (klien_id, tanggal_mulai)` unik; `baris_laporan (klien_id, jenis, kode)` unik; `klien (npwp)` unik bila terisi (semuanya terpasang di migrasi `0001`)
 
 ## 5. Mesin perhitungan
 
@@ -265,11 +265,17 @@ dan dilayani lewat Route Handler berotorisasi (bukan URL publik).
 ### 8.1 Autentikasi login-only (terimplementasi, `docs/feat/00-auth-login.md`)
 
 - **Tanpa register.** Akun dibuat lewat `npm run db:seed` dari env lokal
-  (`SEED_ADMIN_NAME/EMAIL/PASSWORD`; default email `admin@pajakin.local`,
+  (`SEED_ADMIN_NAME/EMAIL/PASSWORD`; default email `admin@nalbook.local`,
   `role=admin`). Password tidak pernah ditulis di repo — hanya hash Argon2id.
 - **Access token:** JWT HS256 (`jose`) 15 menit, payload `{sub, role}`,
-  cookie `pajakin_access` httpOnly `Path=/`.
-- **Refresh token:** opaque 7 hari, cookie `pajakin_refresh` httpOnly
+  cookie `nalbook_access` httpOnly `Path=/`. Masa berlaku dihitung dari
+  waktu token dibuat, bukan waktu user login — entah cookie masih ada
+  atau tidak, server akan menolak JWT setelah 15 menit. Cookie access
+  kini dipasang max-age 7 hari agar browser tetap mengirimkannya pada
+  request halaman, sehingga pengguna tidak langsung dilempar ke login
+  begitu token sudah habis; server tetap menolak JWT kadaluwarsa (15 menit),
+  tetapi jalur refresh masih bisa dipanggil (lihat "Penjagaan").
+- **Refresh token:** opaque 7 hari, cookie `nalbook_refresh` httpOnly
   `Path=/api/auth`; di DB hanya hash HMAC-nya pada baris `users` yang sama
   (satu sesi aktif per user). Rotasi setiap refresh; replay token lama
   ditoleransi 10 detik (refresh ganda), setelah itu sesi dicabut.
@@ -282,19 +288,69 @@ dan dilayani lewat Route Handler berotorisasi (bukan URL publik).
   hanya boleh berada di satu file `src/lib/messages.ts` (diimpor server
   dan client; client menampilkan `message` dari API, fallback ke konstanta
   yang sama). Teks UI statis bukan response dan tetap di komponen.
+- **CRUD lewat API:** semua operasi data (termasuk pencarian, filter,
+  sortir, pagination) dieksekusi server lewat API route; client hanya
+  menangani UI dan memanggil API (pencarian ter-debounce 400ms).
+  Halaman tidak mengakses database langsung untuk CRUD. Di dalam
+  halaman utama tiap modul tidak ada page terpisah untuk detail, edit,
+  hapus, import, atau export — semuanya modal di halaman utama
+  (route placeholder menu modul tetap berupa halaman utama modulnya).
 - **Penjagaan:** `proxy.ts` hanya optimistic check keberadaan cookie;
   verifikasi sebenarnya di DAL `getCurrentUser()` (JWT + user aktif di DB,
-  di-cache per request). Halaman utama memasang `SessionRefresher` untuk
-  rotasi senyap bila access token kedaluwarsa tetapi refresh masih valid.
+  di-cache per request). Cookie refresh disediakan dengan Path `/api/auth`,
+  sehingga client (SessionRefresher di layout terproteksi) bisa memanggil
+  `POST /api/auth/refresh` bila access token sudah 15 menit, memperbarui
+  JWT & cookie tanpa perlu login ulang; refresh turut berotasi setiap kali
+  dipakai. Setiap halaman terproteksi sekarang bisa refresh secara proaktif
+  sebelum 15 menit habis; bila refresh gagal (termasu 7 hari habis atau
+  sesi dicabut), dialihkan ke `/login`.
 - **Env:** `DATABASE_URL`, `AUTH_SECRET` (≥32 karakter, untuk signing JWT
   dan HMAC refresh), `SEED_ADMIN_*`. Lihat `.env.example`.
-- **UI login:** mode terang saja (tidak ada dark mode); warna primary
-  `#0D1C2E`, error `#D92732`. Heading “Masuk” rata tengah; tombol submit
+- **UI login:** mode terang saja (tidak ada dark mode); semua warna kustom
+  hanya sebagai token di `app/globals.css` (`primary`, `secondary`,
+  `tertiary`, `inverse`, `overlay`) dan kode hanya memakai kelas token
+  tersebut. Heading “Masuk” rata tengah; tombol submit
   nonaktif sampai email berformat valid dan password terisi, lalu saat
   loading mengecil menjadi lingkaran spinner (transisi 300ms) dan kembali
   normal bila gagal; state loading direset saat pengguna kembali ke
-  `/login`. Pesan error tampil rata tengah di bawah tombol. Komponen UI
-  auth berada di `src/components/auth/`.
+  `/login`. Pesan error tampil rata tengah di bawah tombol. Navigasi
+  aplikasi hanya sidebar (`src/components/ui/AppSidebar.tsx` dalam
+  layout grup `(protected)`); semua komponen client berada di
+  `src/components/ui/` — tidak ada komponen khusus per fitur (form login
+  dirangkai di `app/login/page.tsx` dari `Form` bersama, logout
+  dirangkai di sidebar dari `Button` bersama, form klien/periode
+  dirangkai di tempat pemakaiannya dari `Form` + field bersama). Field
+  data wajib bertanda `*` merah (login tanpa tanda); field opsional
+  hanya label polos; `SelectField`
+  memakai chevron kustom di dalam padding kanan. Request API tanpa sesi
+  membalas 401 envelope (Proxy hanya mengarahkan route halaman).
+  Halaman klien memakai datagrid bergaya admin klasik (band judul
+  “Data Klien”, header terang sticky dengan indikator sortir (pengaturan
+  sort lewat dropdown Urutkan berisi select box), container
+  mengisi sisa viewport dengan margin sama di semua sisi, area tabel
+  fixed setinggi header + 10 baris @44px sehingga baris data tidak
+  meregang, pojok kotak, footer pagination ala referensi: pemilih baris
+  per halaman, tombol halaman pertama/sebelumnya/berikutnya/terakhir,
+  muat ulang, serta teks jumlah data). Semua modal memakai gaya panel
+  dropdown filter (kotak, border, shadow, padding atas) dengan select
+  box untuk sort dan input pilihan lain; detail/edit/hapus/import/export
+  klien adalah modal di halaman utama, bukan page terpisah. Toolbar
+  pencarian “Cari…”, dropdown Filter checkbox jenis/status (pola sama
+  dengan dropdown Kolom), tombol import/export (export langsung
+  mengunduh CSV terfilter sesuai kolom tampil tanpa modal; import
+  membuka modal informasi modul 11), dropdown Kolom untuk
+  tampil/sembunyi kolom, dan tombol Tambah primary di ujung kanan. Sel data
+  kosong tampil kosong tanpa placeholder strip. Tabel tetap ditampilkan
+  saat data kosong. Panel dropdown Filter/Kolom tanpa padding
+  atas-bawah pada container. Warna UI yang terpakai
+  hanya primary (plus netral zinc bawaan untuk teks/border);
+  secondary/tertiary terdefinisi sebagai token tetapi tidak dipakai di
+  UI saat ini.
+  Tombol ikon pada footer pagination tidak memakai border. Sidebar
+  menampilkan semua menu roadmap beserta icon; menu yang modulnya belum
+  dibuat memiliki route placeholder berisi kartu “sedang dalam proses
+  development”. Teks UI statis berada di komponen, bukan di
+  `messages.ts` (file itu hanya untuk pesan response API).
 
 ## 9. Kinerja dan batasan
 

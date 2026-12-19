@@ -1,18 +1,23 @@
 import { cache } from "react";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db } from "../db/client";
 import { users } from "../db/schema";
 import {
   ACCESS_COOKIE,
-  ACCESS_MAX_AGE_SECONDS,
+  LOGIN_PATH,
   REFRESH_COOKIE,
   REFRESH_MAX_AGE_SECONDS,
 } from "./constants";
 import { verifyAccessToken } from "./tokens";
 import type { SessionUser } from "./service";
 
-const isProduction = process.env.NODE_ENV === "production";
+const cookieBase = {
+  httpOnly: true,
+  secure: process.env.NODE_ENV === "production",
+  sameSite: "lax",
+} as const;
 
 export async function setSessionCookies(
   accessToken: string,
@@ -20,17 +25,13 @@ export async function setSessionCookies(
 ): Promise<void> {
   const store = await cookies();
   store.set(ACCESS_COOKIE, accessToken, {
-    httpOnly: true,
-    secure: isProduction,
-    sameSite: "lax",
+    ...cookieBase,
     path: "/",
-    maxAge: ACCESS_MAX_AGE_SECONDS,
+    maxAge: REFRESH_MAX_AGE_SECONDS,
   });
   if (refreshToken) {
     store.set(REFRESH_COOKIE, refreshToken, {
-      httpOnly: true,
-      secure: isProduction,
-      sameSite: "lax",
+      ...cookieBase,
       path: "/api/auth",
       maxAge: REFRESH_MAX_AGE_SECONDS,
     });
@@ -39,23 +40,15 @@ export async function setSessionCookies(
 
 export async function clearSessionCookies(): Promise<void> {
   const store = await cookies();
-  store.set(ACCESS_COOKIE, "", {
-    httpOnly: true,
-    secure: isProduction,
-    sameSite: "lax",
-    path: "/",
-    maxAge: 0,
-  });
+  store.set(ACCESS_COOKIE, "", { ...cookieBase, path: "/", maxAge: 0 });
   store.set(REFRESH_COOKIE, "", {
-    httpOnly: true,
-    secure: isProduction,
-    sameSite: "lax",
+    ...cookieBase,
     path: "/api/auth",
     maxAge: 0,
   });
 }
 
-export async function getAccessToken(): Promise<string | undefined> {
+async function getAccessToken(): Promise<string | undefined> {
   return (await cookies()).get(ACCESS_COOKIE)?.value;
 }
 
@@ -92,3 +85,11 @@ export const getCurrentUser = cache(async (): Promise<SessionUser | null> => {
     role: user.role,
   } satisfies SessionUser;
 });
+
+export async function requireUser(): Promise<SessionUser> {
+  const user = await getCurrentUser();
+  if (!user) {
+    redirect(LOGIN_PATH);
+  }
+  return user;
+}

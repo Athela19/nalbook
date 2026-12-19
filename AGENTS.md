@@ -1,6 +1,6 @@
 ## Dokumentasi proyek — semua mengarah ke `docs/`
 
-Aplikasi Pajakin adalah alat internal penyedia jasa penyusunan laporan
+Aplikasi nalbook adalah alat internal penyedia jasa penyusunan laporan
 keuangan dan pajak untuk banyak klien. File ini hanya penunjuk: **isi
 kebenaran produk, teknis, dan data ada di `docs/`**, bukan di sini.
 

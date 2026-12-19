@@ -1,6 +1,6 @@
 # docs/refs/ — File Referensi Aplikasi
 
-Folder ini adalah tempat **semua file referensi** aplikasi Pajakin disimpan.
+Folder ini adalah tempat **semua file referensi** aplikasi nalbook disimpan.
 
 ## Aturan
 

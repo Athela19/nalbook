@@ -1,4 +1,4 @@
-# ERD — Pajakin
+# ERD — nalbook
 
 Versi 0.2 · 19 Desember 2026 · Pasangan dari [`docs/TRD.md`](./TRD.md) bab 4 dan [`docs/PRD.md`](./PRD.md) bab 11.
 
@@ -56,12 +56,16 @@ modul 01 lanjutan; fase auth saat ini hanya memakai satu tabel berikut
 | `users` (sesi) | `refresh_token_hash`, `refresh_token_prev_hash`, `refresh_token_prev_rotated_at`, `refresh_token_expires_at` | Satu sesi aktif per user; hanya hash token yang disimpan |
 | `users` (pengaman) | `failed_login_count` int, `locked_until`, `last_login_at`, `created_at`, `updated_at` | Kunci 15 menit setelah 5× gagal login |
 
-### Klien, periode, engagement
+### Klien dan periode — terimplementasi (migrasi `0001`, lihat `docs/feat/01-setup-klien-periode.md`)
+
+Tanpa tabel `organisasi` pada fase ini (keputusan skema yang disetujui
+pemilik); keenam tabel modul 01 dibuat oleh migration `0001`, namun
+UI/service baru tersedia untuk `klien` dan `periode_buku`.
 
 | Tabel | Kolom penting | Catatan |
 | --- | --- | --- |
-| `klien` | `organisasi_id`, `nama`, `npwp`, `jenis_wp` (`badan`/`orang_pribadi`), `bentuk_usaha`, `industri`, `aktif` | WP Badan/OP (JASA.md) |
-| `periode_buku` | `klien_id`, `nama`, `tanggal_mulai`, `tanggal_akhir`, `status` (`draft`/`review`/`terkunci`) | Unik `(klien_id, tanggal_mulai)` |
+| `klien` | `id`, `nama`, `npwp` (unik bila terisi), `jenis_wp` (`badan`/`orang_pribadi`), `bentuk_usaha?`, `industri?`, `alamat?`, `aktif`, `created_by`/`updated_by` FK `users` | WP Badan/OP (JASA.md) |
+| `periode_buku` | `klien_id` FK cascade, `nama`, `tanggal_mulai`, `tanggal_akhir`, `status` (`draft`/`review`/`terkunci`), audit `created_by`/`updated_by` | Unik `(klien_id, tanggal_mulai)`; check akhir ≥ mulai |
 | `engagement` | `klien_id`, `periode_buku_id`, `tahun_pajak`, `paket_jasa` (`spt_op`, `spt_badan`, `spt_masa`, `tax_planning`, kombinasi), `status` | Satu engagement = satu paket layanan per tahun |
 | `checklist_layanan` | `engagement_id`, `kode_sublayanan` (dari JASA.md, mis. `op-hitung`, `masa-pph21-lapor`), `status`, `penanggung_jawab_id`, `selesai_pada` | Dibuat otomatis dari paket jasa (FR-83) |
 
@@ -69,10 +73,10 @@ modul 01 lanjutan; fase auth saat ini hanya memakai satu tabel berikut
 
 | Tabel | Kolom penting | Catatan |
 | --- | --- | --- |
-| `akun` | `klien_id`, `kode` teks, `nama`, `tipe` (`aset`/`hutang`/`modal`/`pendapatan`/`hpp`/`biaya`/`grup`/`ikhtisar`), `saldo_normal` (`debet`/`kredit`), `induk_id` nullable, `aktif`, `baris_nrc_id`, `baris_lr_id`, `grup_pajak`, `akun_hpp_persediaan_awal`/`..._akhir` nullable | Unik `(klien_id, kode)`; pemetaan laporan adalah FK, bukan teks (FR-04). Kepala akun WS (1100, 1150, …) = `tipe='grup'` |
-| `baris_laporan` | `klien_id`/`template_id`, `jenis` (`nrc`/`lr`/`nrc_pajak`/`lr_pajak`), `kode`, `nama`, `urutan`, `induk_id`, `perlakuan` (`aset`: D−K, `hutang_modal`: K−D, `pendapatan`: K−D, dst.) | Template per klien, disalin dari template (FR-07) |
-| `tarif_pajak` | `klien_id` nullable (null = global), `jenis` (`pph21_tetap`, `pph21_tidak_tetap`, `pph21_tenaga_ahli`, `pph22`, `pph23`, `pph25`, `pph26`, `pph4_2_final`, `final_umkm`, `pph_badan`, `ptkp`, `tarif_progresif_op`), `berlaku_dari`, `berlaku_sampai`, `tarif_persen`, `parameter` (JSON kecil ter-validasi per jenis) | BR-06…BR-08 sebagai konfigurasi (FR-08) |
-| `saldo_awal_akun` | `periode_id`, `akun_id`, `debet`, `kredit` | Total D harus = total K (FR-06) |
+| `akun` | `klien_id` FK cascade, `kode` teks, `nama`, `tipe` (`aset`/`hutang`/`modal`/`pendapatan`/`hpp`/`biaya`/`grup`/`ikhtisar`), `saldo_normal` (`debet`/`kredit`, nullable khusus grup), `induk_id` FK nullable, `aktif`, `baris_nrc_id`/`baris_lr_id`/`baris_nrc_pajak_id`/`baris_lr_pajak_id` FK nullable, audit `created_by`/`updated_by` | Unik `(klien_id, kode)`; pemetaan laporan adalah FK, bukan teks (FR-04). Kepala akun WS (1100, 1150, …) = `tipe='grup'`. Tabel sudah dibuat (migrasi `0001`), UI/service menyusul |
+| `baris_laporan` | `klien_id` FK cascade, `jenis` (`nrc`/`lr`/`nrc_pajak`/`lr_pajak`), `kode`, `nama`, `urutan`, `induk_id` FK nullable, `perlakuan` (`aset`/`hutang_modal`/`pendapatan`/`hpp`/`biaya`/`subtotal`/`lainnya`), audit | Unik `(klien_id, jenis, kode)`. Template per klien, disalin dari template (FR-07) — UI/service menyusul |
+| `tarif_pajak` | `klien_id` FK nullable (null = global), `jenis` (`pph21_tetap`, `pph21_tidak_tetap`, `pph21_tenaga_ahli`, `pph22`, `pph23`, `pph25`, `pph26`, `pph4_2_final`, `final_umkm`, `pph_badan`, `ptkp`, `tarif_progresif_op`), `berlaku_dari`, `berlaku_sampai?`, `tarif_persen` numeric, `parameter` jsonb, audit | BR-06…BR-08 sebagai konfigurasi (FR-08) — UI/service menyusul |
+| `saldo_awal_akun` | PK komposit `(periode_id, akun_id)` FK cascade, `debet`/`kredit` numeric(19,2) | Check tidak keduanya > 0; total per periode harus D = K (FR-06) — editor menyusul |
 
 ### Transaksi sumber
 

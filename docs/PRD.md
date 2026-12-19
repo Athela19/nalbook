@@ -1,11 +1,11 @@
-# PRD — Pajakin: Aplikasi Penyusunan Laporan Keuangan & Pajak
+# PRD — nalbook: Aplikasi Penyusunan Laporan Keuangan & Pajak
 
 Versi 0.2 · 19 Desember 2026 · Status: draf untuk dikonfirmasi pemilik
 Menggantikan versi 0.1 (19 Desember 2026) yang hanya disusun dari `KERTAS KERJA.xlsx`.
 
 ## 1. Ringkasan
 
-Pajakin adalah aplikasi web internal untuk penyedia jasa penyusunan laporan keuangan
+nalbook adalah aplikasi web internal untuk penyedia jasa penyusunan laporan keuangan
 dan perpajakan (konsultan pajak / staf pembukuan), bukan aplikasi akuntansi publik.
 
 Aplikasi ini memindahkan pekerjaan kertas kerja Excel yang selama ini dilakukan manual

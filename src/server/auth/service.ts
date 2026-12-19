@@ -31,12 +31,12 @@ export function toSessionUser(user: User): SessionUser {
   };
 }
 
-export interface IssuedTokens {
+interface IssuedTokens {
   accessToken: string;
   refreshToken?: string;
 }
 
-export type AuthResult =
+type AuthResult =
   | { ok: true; user: SessionUser; tokens: IssuedTokens }
   | { ok: false; reason: "invalid" | "locked" | "expired" };
 

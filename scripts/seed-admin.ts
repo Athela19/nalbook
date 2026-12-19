@@ -21,7 +21,7 @@ async function main(): Promise<void> {
   const { db, pool } = await import("../src/server/db/client");
 
   try {
-    const email = (process.env.SEED_ADMIN_EMAIL ?? "admin@pajakin.local")
+    const email = (process.env.SEED_ADMIN_EMAIL ?? "admin@nalbook.local")
       .trim()
       .toLowerCase();
     const name = (process.env.SEED_ADMIN_NAME ?? "admin").trim();

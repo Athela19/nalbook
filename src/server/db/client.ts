@@ -3,7 +3,7 @@ import { Pool } from "pg";
 import { getDatabaseUrl } from "../env";
 import * as schema from "./schema";
 
-const globalForDb = globalThis as unknown as { __pajakinPool?: Pool };
+const globalForDb = globalThis as unknown as { __nalbookPool?: Pool };
 
 const dbUrl = new URL(getDatabaseUrl());
 const sslMode = dbUrl.searchParams.get("sslmode");
@@ -12,7 +12,7 @@ const isLoopback = ["localhost", "127.0.0.1", "::1"].includes(dbUrl.hostname);
 const useSsl = sslMode ? sslMode !== "disable" : !isLoopback;
 
 export const pool =
-  globalForDb.__pajakinPool ??
+  globalForDb.__nalbookPool ??
   new Pool({
     connectionString: dbUrl.toString(),
     max: 10,
@@ -20,7 +20,7 @@ export const pool =
   });
 
 if (process.env.NODE_ENV !== "production") {
-  globalForDb.__pajakinPool = pool;
+  globalForDb.__nalbookPool = pool;
 }
 
 export const db = drizzle(pool, { schema });

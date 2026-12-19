@@ -2,14 +2,14 @@ import { createHmac, randomBytes } from "node:crypto";
 import { SignJWT, jwtVerify } from "jose";
 import { getAuthSecret } from "../env";
 
-const ISSUER = "pajakin";
-const AUDIENCE = "pajakin-app";
+const ISSUER = "nalbook";
+const AUDIENCE = "nalbook-app";
 
 function signingKey(): Uint8Array {
   return new TextEncoder().encode(getAuthSecret());
 }
 
-export interface AccessTokenPayload {
+interface AccessTokenPayload {
   sub: string;
   role: string;
 }

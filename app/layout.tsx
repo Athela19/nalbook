@@ -13,7 +13,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Pajakin — Laporan Keuangan & Pajak",
+  title: "nalbook — Laporan Keuangan & Pajak",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
