@@ -95,7 +95,7 @@ Kelompok entitas (nama tabel usulan):
 | --- | --- |
 | Pengguna | `users` (login-only, terimplementasi); `organisasi`/`pengguna_organisasi` ditunda |
 | Klien & periode | `klien`, `periode_buku` (terimplementasi, migrasi `0001`); `engagement`, `checklist_layanan` (menyusul) |
-| Master | `akun`, `baris_laporan`, `tarif_pajak`, `saldo_awal_akun` (tabel dibuat migrasi `0001`; UI/service COA, pemetaan, tarif, saldo awal menyusul di modul 01) |
+| Master | `akun`, `baris_laporan`, `tarif_pajak`, `saldo_awal_akun` (tabel dibuat migrasi `0001`; UI/service CRUD COA manual tersedia sejak langkah 3 modul 01, pemetaan/tarif/saldo awal menyusul) |
 | Buku kas/bank | `buku_kas_bank`, `transaksi_buku` (tanggal, keterangan, akun_lawan, pihak_nama, masuk, keluar, buku_id, sumber_buku dinyatakan oleh buku) |
 | Penjualan/pembelian | `faktur_penjualan`, `baris_pembelian` (kategori, masa), `biaya_non_mutasi`, `stok_opname` |
 | Jurnal | `jurnal` (nomor, tanggal, kategori ADJ 1–6, sumber), `baris_jurnal` (akun, debet, kredit) |

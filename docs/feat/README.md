@@ -12,7 +12,8 @@ terverifikasi**, sesuai konvensi di `AGENTS.md`.
   tabel dibuat via migration `0001` (klien, periode_buku, baris_laporan,
   akun, tarif_pajak, saldo_awal_akun) dan halaman klien + periode buku
   dengan sidebar, datagrid titik tiga, dan modal tambah klien.
-  COA/saldo awal/pemetaan/tarif/impor belum dikerjakan.
+  Langkah 3 selesai 20 Des 2026: CRUD COA manual di menu COA terpisah (`/coa`).
+  Saldo awal/pemetaan/tarif/impor belum dikerjakan.
 - Dokumentasi awal: `docs/PRD.md`, `docs/TRD.md`, `docs/ERD.md` (diselaraskan
   dari `KERTAS KERJA.xlsx`, `LK - FINAL.xlsx`, `JASA.md` di `docs/refs/`).
 - Modul 02–12 di `docs/plans/` belum dibuat.

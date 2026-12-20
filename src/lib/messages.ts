@@ -5,6 +5,8 @@ export const MESSAGES = {
   KLIEN_INVALID_DATA: "Data klien tidak valid.",
   KLIEN_NOT_FOUND: "Klien tidak ditemukan.",
   PERIODE_INVALID_DATA: "Data periode tidak valid.",
+  AKUN_INVALID_DATA: "Data akun tidak valid.",
+  AKUN_NOT_FOUND: "Akun tidak ditemukan.",
   COMMON_NETWORK_ERROR: "Gagal terhubung ke server.",
   COMMON_LOGIN_FAILED: "Gagal masuk ke akun.",
   ENV_DATABASE_URL_MISSING: "DATABASE_URL belum diatur di file .env.",

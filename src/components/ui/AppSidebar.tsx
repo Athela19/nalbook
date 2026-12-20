@@ -11,6 +11,7 @@ import {
   FiFileText,
   FiHome,
   FiLayers,
+  FiList,
   FiLogOut,
   FiPackage,
   FiPercent,
@@ -46,6 +47,7 @@ export default function AppSidebar({ user }: { user: SessionUser | null }) {
   const items = [
     { href: "/", label: "Beranda", icon: <FiHome size={18} /> },
     { href: "/klien", label: "Klien", icon: <FiUsers size={18} /> },
+    { href: "/coa", label: "COA", icon: <FiList size={18} /> },
     { href: "/buku-kas-bank", label: "Buku Kas & Bank", icon: <FiBook size={18} /> },
     {
       href: "/penjualan-pembelian",

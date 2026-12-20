@@ -23,7 +23,6 @@ import DataGrid, {
 } from "@/src/components/ui/DataGrid";
 import ActionMenu from "@/src/components/ui/ActionMenu";
 import {
-  SelectField,
   TextAreaField,
   TextField,
 } from "@/src/components/ui/TextField";
@@ -31,6 +30,7 @@ import Form from "@/src/components/ui/Form";
 import FormMessage from "@/src/components/ui/FormMessage";
 import { MESSAGES } from "@/src/lib/messages";
 import { SelectDropdown } from "@/src/components/ui/SelectDropdown";
+import { DateField } from "@/src/components/ui/DateField";
 
 interface KlienRow {
   id: string;
@@ -83,11 +83,18 @@ type SortKey =
   | "industri"
   | "status";
 
-type ModalKind = "create" | "detail" | "edit" | "delete" | "import";
+type ModalKind =
+  | "create"
+  | "detail"
+  | "periode-create"
+  | "edit"
+  | "delete"
+  | "import";
 
 const MODAL_TITLES: Record<ModalKind, string> = {
   create: "Tambah klien",
-  detail: "Detail Klien",
+  detail: "Periode",
+  "periode-create": "Tambah periode",
   edit: "Edit Klien",
   delete: "Hapus Klien",
   import: "Import",
@@ -163,6 +170,11 @@ export default function KlienList() {
   const [detailRefresh, setDetailRefresh] = useState(0);
   const [periodeError, setPeriodeError] = useState<string | null>(null);
   const [periodeSubmitting, setPeriodeSubmitting] = useState(false);
+  const [periodeDraft, setPeriodeDraft] = useState({
+    nama: "",
+    tanggalMulai: "",
+    tanggalAkhir: "",
+  });
   const colRef = useRef<HTMLDivElement>(null);
   const filterRef = useRef<HTMLDivElement>(null);
 
@@ -308,12 +320,13 @@ export default function KlienList() {
     setPage(1);
   }
 
-  function openDetail(row: KlienRow) {
+  function openPeriode(row: KlienRow) {
     setSelectedId(row.id);
     setSelectedNama(row.nama);
     setDetailKlien(null);
     setDetailPeriods([]);
     setPeriodeError(null);
+    setPeriodeDraft({ nama: "", tanggalMulai: "", tanggalAkhir: "" });
     setModalKind("detail");
   }
 
@@ -478,17 +491,20 @@ export default function KlienList() {
       return;
     }
     setPeriodeError(null);
+    if (
+      !periodeDraft.nama.trim() ||
+      !periodeDraft.tanggalMulai ||
+      !periodeDraft.tanggalAkhir
+    ) {
+      setPeriodeError(MESSAGES.PERIODE_INVALID_DATA);
+      return;
+    }
     setPeriodeSubmitting(true);
-    const formData = new FormData(event.currentTarget);
     try {
       const response = await fetch(`/api/klien/${selectedId}/periode`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({
-          nama: String(formData.get("nama") ?? ""),
-          tanggalMulai: String(formData.get("tanggalMulai") ?? ""),
-          tanggalAkhir: String(formData.get("tanggalAkhir") ?? ""),
-        }),
+        body: JSON.stringify(periodeDraft),
       });
       const data = await response.json().catch(() => null);
       if (!response.ok || !data?.ok) {
@@ -496,9 +512,10 @@ export default function KlienList() {
         setPeriodeSubmitting(false);
         return;
       }
-      event.currentTarget.reset();
+      setPeriodeDraft({ nama: "", tanggalMulai: "", tanggalAkhir: "" });
       setPeriodeSubmitting(false);
       setDetailRefresh((key) => key + 1);
+      setModalKind("detail");
     } catch {
       setPeriodeError(MESSAGES.COMMON_NETWORK_ERROR);
       setPeriodeSubmitting(false);
@@ -736,7 +753,7 @@ export default function KlienList() {
                   {column.key === "nama" ? (
                     <button
                       type="button"
-                      onClick={() => openDetail(row)}
+                      onClick={() => openPeriode(row)}
                       className="cursor-pointer font-medium hover:text-primary hover:underline"
                     >
                       {row.nama}
@@ -745,8 +762,8 @@ export default function KlienList() {
                     <ActionMenu
                       items={[
                         {
-                          label: "Detail",
-                          onClick: () => openDetail(row),
+                          label: "Periode",
+                          onClick: () => openPeriode(row),
                         },
                         { label: "Edit", onClick: () => openEdit(row) },
                         { label: "Hapus", onClick: () => openDelete(row) },
@@ -765,7 +782,13 @@ export default function KlienList() {
       <Modal
         open={modalKind !== null}
         onClose={() => setModalKind(null)}
-        title={modalKind ? MODAL_TITLES[modalKind] : ""}
+        title={
+          modalKind === "detail"
+            ? `Periode ${selectedNama}`
+            : modalKind
+              ? MODAL_TITLES[modalKind]
+              : ""
+        }
       >
         {modalKind === "create" ? (
           <Form onSubmit={onCreateSubmit}>
@@ -808,40 +831,7 @@ export default function KlienList() {
             <div className="min-h-40" />
           ) : (
             <div className="flex flex-col gap-6">
-              <div>
-                <h3 className="text-lg font-semibold text-primary">
-                  {detailKlien.nama}
-                </h3>
-                <dl className="mt-3 flex flex-col gap-1 text-sm text-zinc-600">
-                  <div>
-                    <dt className="inline font-medium">Jenis wajib pajak: </dt>
-                    <dd className="inline">
-                      {detailKlien.jenisWp === "badan"
-                        ? "Badan"
-                        : "Orang Pribadi"}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="inline font-medium">NPWP: </dt>
-                    <dd className="inline">{detailKlien.npwp ?? ""}</dd>
-                  </div>
-                  <div>
-                    <dt className="inline font-medium">Bentuk usaha: </dt>
-                    <dd className="inline">{detailKlien.bentukUsaha ?? ""}</dd>
-                  </div>
-                  <div>
-                    <dt className="inline font-medium">Industri: </dt>
-                    <dd className="inline">{detailKlien.industri ?? ""}</dd>
-                  </div>
-                  <div>
-                    <dt className="inline font-medium">Alamat: </dt>
-                    <dd className="inline">{detailKlien.alamat ?? ""}</dd>
-                  </div>
-                </dl>
-              </div>
-
               <div className="flex flex-col gap-3">
-                <h4 className="font-semibold text-primary">Periode</h4>
                 <DataGrid
                   title="Data Periode"
                   columns={[
@@ -865,42 +855,79 @@ export default function KlienList() {
                 </DataGrid>
               </div>
 
-              <div>
-                <h4 className="mb-4 font-semibold text-primary">
+              <div className="flex justify-end">
+                <Button
+                  onClick={() => {
+                    setPeriodeError(null);
+                    setPeriodeDraft({
+                      nama: "",
+                      tanggalMulai: "",
+                      tanggalAkhir: "",
+                    });
+                    setModalKind("periode-create");
+                  }}
+                >
                   Tambah periode
-                </h4>
-                <Form onSubmit={onSubmitPeriode}>
-                  <TextField
-                    label="Nama periode"
-                    name="nama"
-                    required
-                    maxLength={120}
-                    placeholder="2026"
-                  />
-                  <TextField
-                    label="Tanggal mulai"
-                    name="tanggalMulai"
-                    type="date"
-                    required
-                  />
-                  <TextField
-                    label="Tanggal akhir"
-                    name="tanggalAkhir"
-                    type="date"
-                    required
-                  />
-                  <Button
-                    type="submit"
-                    loading={periodeSubmitting}
-                    className="self-center"
-                  >
-                    Tambah periode
-                  </Button>
-                  {periodeError ? <FormMessage text={periodeError} /> : null}
-                </Form>
+                </Button>
               </div>
             </div>
           )
+        ) : null}
+
+        {modalKind === "periode-create" ? (
+          <Form onSubmit={onSubmitPeriode}>
+            <TextField
+              label="Nama periode"
+              name="nama"
+              required
+              maxLength={120}
+              placeholder="2026"
+              value={periodeDraft.nama}
+              onChange={(event) =>
+                setPeriodeDraft((prev) => ({
+                  ...prev,
+                  nama: event.target.value,
+                }))
+              }
+            />
+            <DateField
+              label="Tanggal mulai"
+              name="tanggalMulai"
+              required
+              value={periodeDraft.tanggalMulai}
+              onChange={(event) =>
+                setPeriodeDraft((prev) => ({
+                  ...prev,
+                  tanggalMulai: event.target.value,
+                }))
+              }
+            />
+            <DateField
+              label="Tanggal akhir"
+              name="tanggalAkhir"
+              required
+              value={periodeDraft.tanggalAkhir}
+              onChange={(event) =>
+                setPeriodeDraft((prev) => ({
+                  ...prev,
+                  tanggalAkhir: event.target.value,
+                }))
+              }
+            />
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setModalKind("detail")}
+              >
+                Batal
+              </Button>
+              <Button type="submit" loading={periodeSubmitting}>
+                Tambah periode
+              </Button>
+            </div>
+            {periodeError ? <FormMessage text={periodeError} /> : null}
+          </Form>
         ) : null}
 
         {modalKind === "edit" ? (

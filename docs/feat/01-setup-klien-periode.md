@@ -172,9 +172,71 @@ npm run build
   komponen bersama dari pola login) diverifikasi ulang dengan lint,
   test, build, dan cek runtime halaman login serta alur klien.
 
+## Langkah 3 — CRUD akun COA manual (20 Desember 2026)
+
+- `src/server/akun/validation.ts` — skema Zod akun: `kode` teks (trim,
+  maks 32), `nama` (maks 200), `tipe` (`aset`/`hutang`/`modal`/
+  `pendapatan`/`hpp`/`biaya`/`grup`/`ikhtisar`), `saldoNormal`
+  (`debet`/`kredit`, wajib untuk non-grup dan boleh kosong khusus
+  `grup`), `indukId` UUID opsional, `aktif` boolean opsional.
+- `src/server/akun/service.ts` — daftar akun per klien terurut kode,
+  buat/ubah/hapus akun dengan validasi induk: induk harus milik klien
+  yang sama, bukan akun itu sendiri, dan tidak membentuk siklus.
+  Kode duplikat per klien ditolak unique index `akun(klien_id,kode)`.
+- Route API (selalu verifikasi sesi, pesan dari `messages.ts`):
+  `GET|POST /api/klien/[id]/akun`,
+  `PUT|DELETE /api/klien/[id]/akun/[akunId]`.
+- UI: menu COA terpisah di `/coa` (`app/(protected)/coa/CoaList.tsx`,
+  item sidebar “COA”) dengan dropdown filter klien yang wajib dipilih
+  terlebih dahulu — COA selalu milik satu klien. Komponen grid/form
+  `app/(protected)/klien/AkunSection.tsx` dipakai ulang di halaman
+  tersebut: datagrid akun (Kode, Nama, Tipe, Saldo Normal, Induk,
+  Status) dengan form tambah/edit dan konfirmasi hapus inline;
+  hapus akun beranak membuat akun anak kehilangan induknya
+  (FK `set null` yang sudah ada). Awalnya bagian COA ditaruh di modal
+  Detail Klien, lalu dipindahkan ke menu terpisah atas keputusan
+  pemilik (20 Des 2026) karena modal terlalu sempit untuk daftar COA.
+- Tidak ada perubahan database/migration: tabel `akun` sudah dibuat
+  migration `0001`; pemetaan laporan (`baris_*_id`) belum dikerjakan
+  (langkah 6).
+- Kunci pesan baru: `AKUN_INVALID_DATA`, `AKUN_NOT_FOUND` di
+  `src/lib/messages.ts`.
+
+### Hasil verifikasi langkah 3 (20 Desember 2026)
+
+- `npm test` — 14/14 lulus (5 test baru `tests/akun.test.ts` + 9 lama).
+- `npm run lint` — hijau tanpa warning (import `SelectField` tak
+  terpakai di `KlienList.tsx` dibersihkan sekalian).
+- `npm run build` — hijau; route `/api/klien/[id]/akun` dan
+  `/api/klien/[id]/akun/[akunId]` terdaftar.
+- Uji runtime service ke database dengan klien uji sementara (grup +
+  akun anak, induk tak dikenal ditolak, ubah nama berhasil, siklus
+  induk ditolak, hapus akun) — lulus; klien uji dihapus kembali
+  (cascade), tidak ada data uji tertinggal.
+
+### Penyempurnaan modal Periode (20 Desember 2026)
+
+- Menu titik tiga pada daftar klien kini hanya berisi **Periode**,
+  **Edit**, dan **Hapus** (label “Detail” diganti “Periode”, judul
+  modal menjadi “Periode”).
+- Modal Periode berheader hanya “Periode {nama klien}” dan hanya
+  menampilkan tabel Data Periode;
+  di bawah tabel ada tombol “Tambah periode” rata kanan yang membuka
+  modal input tambah periode terpisah (nama, tanggal mulai, tanggal
+  akhir) dengan tombol Batal/Tambah periode rata kanan. Info klien
+  read-only yang sebelumnya memenuhi modal dikeluarkan. Periode
+  sengaja tetap diisi manual (keputusan pemilik, 20 Des 2026) —
+  otomatisasi tahun belum diterapkan.
+- Komponen baru `src/components/ui/DateField.tsx`: datepicker
+  kalender (navigasi bulan, grid hari, nilai `YYYY-MM-DD`) mengikuti
+  pola `SelectDropdown`; dipakai untuk tanggal mulai/akhir periode
+  menggantikan input tanggal native. Form periode kini controlled
+  (`periodeDraft`) agar tanggal terpilih langsung terikat.
+- Verifikasi: `npm test` 14/14, `npm run lint` hijau, `npm run build`
+  hijau.
+
 ## Sisa / tindak lanjut
 
-- Langkah 3: CRUD akun COA manual.
 - Langkah 4: editor saldo awal per periode (cek total D = K).
 - Langkah 5: template garmen (akun + baris laporan) saat klien dibuat.
 - Langkah 6: pemetaan laporan, tarif, dan impor COA (menunggu keputusan
