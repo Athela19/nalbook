@@ -18,9 +18,9 @@ import type { z } from "zod";
 
 type Akun = typeof akun.$inferSelect;
 
-export type AkunInput = z.infer<typeof akunSchema>;
+type AkunInput = z.infer<typeof akunSchema>;
 
-export interface AkunListRow extends Akun {
+interface AkunListRow extends Akun {
   klienNama: string | null;
   indukKode: string | null;
   indukNama: string | null;
@@ -34,7 +34,7 @@ export type AkunSortKey =
   | "saldoNormal"
   | "status";
 
-export interface ListAkunParams {
+interface ListAkunParams {
   q: string;
   tipe: string[];
   status: string[];
@@ -44,7 +44,7 @@ export interface ListAkunParams {
   pageSize: number;
 }
 
-export interface ListAkunResult {
+interface ListAkunResult {
   rows: AkunListRow[];
   total: number;
   page: number;

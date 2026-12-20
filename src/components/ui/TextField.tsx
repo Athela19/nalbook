@@ -1,5 +1,4 @@
-import type { ChangeEvent, ReactNode } from "react";
-import { FiChevronDown } from "react-icons/fi";
+import type { ChangeEvent } from "react";
 
 function RequiredMark() {
   return <span className="text-tertiary"> *</span>;
@@ -52,57 +51,6 @@ export function TextField({
         maxLength={maxLength}
         className={fieldClass}
       />
-    </label>
-  );
-}
-
-interface SelectFieldProps {
-  label: string;
-  hideLabel?: boolean;
-  requiredMark?: boolean;
-  name?: string;
-  required?: boolean;
-  value?: string;
-  defaultValue?: string;
-  onChange?: (event: ChangeEvent<HTMLSelectElement>) => void;
-  className?: string;
-  children: ReactNode;
-}
-
-export function SelectField({
-  label,
-  hideLabel = false,
-  requiredMark = true,
-  name,
-  required = false,
-  value,
-  defaultValue,
-  onChange,
-  className,
-  children,
-}: SelectFieldProps) {
-  return (
-    <label className="flex flex-col gap-1 text-sm font-medium">
-      <span className={hideLabel ? "sr-only" : undefined}>
-        {label}
-        {required && requiredMark ? <RequiredMark /> : null}
-      </span>
-      <span className="relative block">
-        <select
-          name={name}
-          required={required}
-          value={value}
-          defaultValue={defaultValue}
-          onChange={onChange}
-          className={`${fieldClass} appearance-none pr-10 ${className ?? ""}`}
-        >
-          {children}
-        </select>
-        <FiChevronDown
-          size={16}
-          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500"
-        />
-      </span>
     </label>
   );
 }

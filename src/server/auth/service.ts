@@ -22,7 +22,7 @@ export interface SessionUser {
   role: string;
 }
 
-export function toSessionUser(user: User): SessionUser {
+function toSessionUser(user: User): SessionUser {
   return {
     id: user.id,
     email: user.email,

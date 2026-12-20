@@ -80,7 +80,6 @@ export const batchImpor = pgTable(
   ],
 );
 
-export type BatchImpor = typeof batchImpor.$inferSelect;
 
 export const klien = pgTable(
   "klien",

@@ -1,6 +1,8 @@
-export type ImportColumnType = "teks" | "angka" | "tanggal" | "kode";
+import { MESSAGES, type MessageKey } from "./messages";
 
-export interface ImportColumn {
+type ImportColumnType = "teks" | "angka" | "tanggal" | "kode";
+
+interface ImportColumn {
   key: string;
   label: string;
   wajib: boolean;
@@ -29,6 +31,17 @@ export function ukuranChunkImpor(totalBaris: number): number {
     return 200;
   }
   return 2000;
+}
+
+function pesanBaris(
+  key: MessageKey,
+  params: Record<string, string>,
+): string {
+  let text: string = MESSAGES[key];
+  for (const [k, v] of Object.entries(params)) {
+    text = text.replaceAll(`{{${k}}}`, v);
+  }
+  return text;
 }
 
 export const IMPORT_DEFINITIONS: Record<ImportJenis, ImportDefinition> = {
@@ -154,7 +167,7 @@ export function excelSerialToIso(value: number): string | null {
   return iso.startsWith("1899-12-") || iso.startsWith("1900-01-0") ? null : iso;
 }
 
-export function normalizeTanggal(value: unknown): string {
+function normalizeTanggal(value: unknown): string {
   if (value === null || value === undefined || value === "") {
     return "";
   }
@@ -177,7 +190,7 @@ export function normalizeTanggal(value: unknown): string {
   return text;
 }
 
-export function normalizeSelImpor(value: unknown, column: ImportColumn): string {
+function normalizeSelImpor(value: unknown, column: ImportColumn): string {
   if (value === null || value === undefined) {
     return "";
   }
@@ -254,18 +267,37 @@ export function petakanBaris(
     for (const column of kolom) {
       const value = row[column.key];
       if (column.wajib && !value) {
-        errors.push(`Baris ${sumberNomor}: ${column.label} wajib diisi.`);
+        errors.push(
+          pesanBaris("IMPOR_ROW_REQUIRED", {
+            baris: String(sumberNomor),
+            kolom: column.label,
+          }),
+        );
         invalid = true;
       } else if (column.pilihan && value && !column.pilihan.includes(value)) {
         errors.push(
-          `Baris ${sumberNomor}: ${column.label} harus salah satu dari ${column.pilihan.join(", ")}.`,
+          pesanBaris("IMPOR_ROW_INVALID_CHOICE", {
+            baris: String(sumberNomor),
+            kolom: column.label,
+            pilihan: column.pilihan.join(", "),
+          }),
         );
         invalid = true;
       } else if (column.tipe === "tanggal" && value && !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-        errors.push(`Baris ${sumberNomor}: ${column.label} tidak valid.`);
+        errors.push(
+          pesanBaris("IMPOR_ROW_INVALID_DATE", {
+            baris: String(sumberNomor),
+            kolom: column.label,
+          }),
+        );
         invalid = true;
       } else if (column.tipe === "angka" && value && parseAngkaId(value) === null) {
-        errors.push(`Baris ${sumberNomor}: ${column.label} tidak valid.`);
+        errors.push(
+          pesanBaris("IMPOR_ROW_INVALID_NUMBER", {
+            baris: String(sumberNomor),
+            kolom: column.label,
+          }),
+        );
         invalid = true;
       }
     }

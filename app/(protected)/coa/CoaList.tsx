@@ -271,7 +271,7 @@ export default function CoaList() {
         });
         const data = await response.json().catch(() => null);
         if (!data?.ok) {
-          throw new Error("request failed");
+          throw new Error(MESSAGES.COMMON_NETWORK_ERROR);
         }
         setRows(data.data.rows);
         setTotal(data.data.total);

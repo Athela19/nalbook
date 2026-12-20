@@ -17,7 +17,7 @@ import DataGrid, { gridCellClass, gridRowClass } from "@/src/components/ui/DataG
 import FormMessage from "@/src/components/ui/FormMessage";
 import { SelectDropdown } from "@/src/components/ui/SelectDropdown";
 import Modal from "@/src/components/ui/Modal";
-import { MESSAGES } from "@/src/lib/messages";
+import { MESSAGES, type MessageKey } from "@/src/lib/messages";
 import {
   labelHeaderImport,
   petakanBaris,
@@ -115,6 +115,14 @@ export default function ImportModal({
     } catch {
       setFileError(MESSAGES.IMPOR_DATA_INVALID);
     }
+  }
+
+  function pesanImpor(key: MessageKey, params: Record<string, string>): string {
+    let text: string = MESSAGES[key];
+    for (const [k, v] of Object.entries(params)) {
+      text = text.replaceAll(`{{${k}}}`, v);
+    }
+    return text;
   }
 
   async function postAksi(
@@ -285,7 +293,7 @@ export default function ImportModal({
         <div className="flex flex-col gap-4">
           {hasil.kolomHilang.length > 0 ? (
             <FormMessage
-              text={`Kolom wajib tidak ditemukan: ${hasil.kolomHilang.join(", ")}.`}
+              text={pesanImpor("IMPOR_KOLOM_HILANG", { kolom: hasil.kolomHilang.join(", ") })}
             />
           ) : null}
           {hasil.errors.length > 0 ? (

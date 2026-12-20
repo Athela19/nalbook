@@ -92,7 +92,7 @@ export type KlienSortKey =
   | "industri"
   | "status";
 
-export interface ListKlienParams {
+interface ListKlienParams {
   q: string;
   jenis: string[];
   status: string[];
@@ -102,7 +102,7 @@ export interface ListKlienParams {
   pageSize: number;
 }
 
-export interface ListKlienResult {
+interface ListKlienResult {
   rows: Klien[];
   total: number;
   page: number;

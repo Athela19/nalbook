@@ -7,7 +7,7 @@ import type { z } from "zod";
 import { akunSchema } from "../akun/validation";
 import { isUuid } from "../klien/service";
 
-export type ChunkResult =
+type ChunkResult =
   | { ok: true; count: number }
   | {
       ok: false;
