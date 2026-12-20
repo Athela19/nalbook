@@ -14,6 +14,11 @@ terverifikasi**, sesuai konvensi di `AGENTS.md`.
   dengan sidebar, datagrid titik tiga, dan modal tambah klien.
   Langkah 3 selesai 20 Des 2026: CRUD COA manual di menu COA terpisah (`/coa`).
   Saldo awal/pemetaan/tarif/impor belum dikerjakan.
+- `11-impor-modal-shared.md` — **modal impor shared selesai** (20 Des 2026):
+  menu Impor & Ekspor sidebar dihapus; `ImportModal` generik (format data + unduh
+  template → unggah → preview → chunking dinamis → rollback flag
+  `batch_impor_id`) aktif di Klien & COA; tabel `batch_impor` + kolom flag
+  (migration `0002`). Importer jenis lain & ekspor profil penuh belum.
 - Dokumentasi awal: `docs/PRD.md`, `docs/TRD.md`, `docs/ERD.md` (diselaraskan
   dari `KERTAS KERJA.xlsx`, `LK - FINAL.xlsx`, `JASA.md` di `docs/refs/`).
 - Modul 02–12 di `docs/plans/` belum dibuat.

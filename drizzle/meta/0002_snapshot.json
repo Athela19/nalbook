@@ -1,0 +1,1294 @@
+{
+  "id": "29654ab1-d7cc-4100-88bc-6bd2fe253726",
+  "prevId": "3e01b208-bbff-4158-9cc8-65d022e71f51",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.akun": {
+      "name": "akun",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "klien_id": {
+          "name": "klien_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kode": {
+          "name": "kode",
+          "type": "varchar(32)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nama": {
+          "name": "nama",
+          "type": "varchar(200)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tipe": {
+          "name": "tipe",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "saldo_normal": {
+          "name": "saldo_normal",
+          "type": "varchar(10)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "induk_id": {
+          "name": "induk_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aktif": {
+          "name": "aktif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "batch_impor_id": {
+          "name": "batch_impor_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "baris_nrc_id": {
+          "name": "baris_nrc_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "baris_lr_id": {
+          "name": "baris_lr_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "baris_nrc_pajak_id": {
+          "name": "baris_nrc_pajak_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "baris_lr_pajak_id": {
+          "name": "baris_lr_pajak_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "akun_klien_kode_unique": {
+          "name": "akun_klien_kode_unique",
+          "columns": [
+            {
+              "expression": "klien_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "kode",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "akun_klien_induk_idx": {
+          "name": "akun_klien_induk_idx",
+          "columns": [
+            {
+              "expression": "klien_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "induk_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "akun_klien_id_klien_id_fk": {
+          "name": "akun_klien_id_klien_id_fk",
+          "tableFrom": "akun",
+          "tableTo": "klien",
+          "columnsFrom": [
+            "klien_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "akun_induk_id_akun_id_fk": {
+          "name": "akun_induk_id_akun_id_fk",
+          "tableFrom": "akun",
+          "tableTo": "akun",
+          "columnsFrom": [
+            "induk_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "akun_batch_impor_id_batch_impor_id_fk": {
+          "name": "akun_batch_impor_id_batch_impor_id_fk",
+          "tableFrom": "akun",
+          "tableTo": "batch_impor",
+          "columnsFrom": [
+            "batch_impor_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "akun_baris_nrc_id_baris_laporan_id_fk": {
+          "name": "akun_baris_nrc_id_baris_laporan_id_fk",
+          "tableFrom": "akun",
+          "tableTo": "baris_laporan",
+          "columnsFrom": [
+            "baris_nrc_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "akun_baris_lr_id_baris_laporan_id_fk": {
+          "name": "akun_baris_lr_id_baris_laporan_id_fk",
+          "tableFrom": "akun",
+          "tableTo": "baris_laporan",
+          "columnsFrom": [
+            "baris_lr_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "akun_baris_nrc_pajak_id_baris_laporan_id_fk": {
+          "name": "akun_baris_nrc_pajak_id_baris_laporan_id_fk",
+          "tableFrom": "akun",
+          "tableTo": "baris_laporan",
+          "columnsFrom": [
+            "baris_nrc_pajak_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "akun_baris_lr_pajak_id_baris_laporan_id_fk": {
+          "name": "akun_baris_lr_pajak_id_baris_laporan_id_fk",
+          "tableFrom": "akun",
+          "tableTo": "baris_laporan",
+          "columnsFrom": [
+            "baris_lr_pajak_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "akun_created_by_users_id_fk": {
+          "name": "akun_created_by_users_id_fk",
+          "tableFrom": "akun",
+          "tableTo": "users",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "akun_updated_by_users_id_fk": {
+          "name": "akun_updated_by_users_id_fk",
+          "tableFrom": "akun",
+          "tableTo": "users",
+          "columnsFrom": [
+            "updated_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "akun_tipe_check": {
+          "name": "akun_tipe_check",
+          "value": "\"akun\".\"tipe\" in ('aset', 'hutang', 'modal', 'pendapatan', 'hpp', 'biaya', 'grup', 'ikhtisar')"
+        },
+        "akun_saldo_normal_check": {
+          "name": "akun_saldo_normal_check",
+          "value": "\"akun\".\"saldo_normal\" is null or \"akun\".\"saldo_normal\" in ('debet', 'kredit')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.baris_laporan": {
+      "name": "baris_laporan",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "klien_id": {
+          "name": "klien_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "jenis": {
+          "name": "jenis",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kode": {
+          "name": "kode",
+          "type": "varchar(32)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nama": {
+          "name": "nama",
+          "type": "varchar(200)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "urutan": {
+          "name": "urutan",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "induk_id": {
+          "name": "induk_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "perlakuan": {
+          "name": "perlakuan",
+          "type": "varchar(24)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'lainnya'"
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "baris_laporan_kode_unique": {
+          "name": "baris_laporan_kode_unique",
+          "columns": [
+            {
+              "expression": "klien_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "jenis",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "kode",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "baris_laporan_urutan_idx": {
+          "name": "baris_laporan_urutan_idx",
+          "columns": [
+            {
+              "expression": "klien_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "jenis",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "urutan",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "baris_laporan_klien_id_klien_id_fk": {
+          "name": "baris_laporan_klien_id_klien_id_fk",
+          "tableFrom": "baris_laporan",
+          "tableTo": "klien",
+          "columnsFrom": [
+            "klien_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "baris_laporan_induk_id_baris_laporan_id_fk": {
+          "name": "baris_laporan_induk_id_baris_laporan_id_fk",
+          "tableFrom": "baris_laporan",
+          "tableTo": "baris_laporan",
+          "columnsFrom": [
+            "induk_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "baris_laporan_created_by_users_id_fk": {
+          "name": "baris_laporan_created_by_users_id_fk",
+          "tableFrom": "baris_laporan",
+          "tableTo": "users",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "baris_laporan_updated_by_users_id_fk": {
+          "name": "baris_laporan_updated_by_users_id_fk",
+          "tableFrom": "baris_laporan",
+          "tableTo": "users",
+          "columnsFrom": [
+            "updated_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "baris_laporan_jenis_check": {
+          "name": "baris_laporan_jenis_check",
+          "value": "\"baris_laporan\".\"jenis\" in ('nrc', 'lr', 'nrc_pajak', 'lr_pajak')"
+        },
+        "baris_laporan_perlakuan_check": {
+          "name": "baris_laporan_perlakuan_check",
+          "value": "\"baris_laporan\".\"perlakuan\" in ('aset', 'hutang_modal', 'pendapatan', 'hpp', 'biaya', 'subtotal', 'lainnya')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.batch_impor": {
+      "name": "batch_impor",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "klien_id": {
+          "name": "klien_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "jenis_file": {
+          "name": "jenis_file",
+          "type": "varchar(32)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nama_file_asli": {
+          "name": "nama_file_asli",
+          "type": "varchar(260)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'diproses'"
+        },
+        "jumlah_baris": {
+          "name": "jumlah_baris",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "jumlah_ditolak": {
+          "name": "jumlah_ditolak",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "laporan": {
+          "name": "laporan",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "batch_impor_klien_status_idx": {
+          "name": "batch_impor_klien_status_idx",
+          "columns": [
+            {
+              "expression": "klien_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "status",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "batch_impor_created_by_users_id_fk": {
+          "name": "batch_impor_created_by_users_id_fk",
+          "tableFrom": "batch_impor",
+          "tableTo": "users",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "batch_impor_jenis_check": {
+          "name": "batch_impor_jenis_check",
+          "value": "\"batch_impor\".\"jenis_file\" in ('klien', 'akun')"
+        },
+        "batch_impor_status_check": {
+          "name": "batch_impor_status_check",
+          "value": "\"batch_impor\".\"status\" in ('diproses', 'ter-commit', 'gagal')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.klien": {
+      "name": "klien",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "nama": {
+          "name": "nama",
+          "type": "varchar(200)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "npwp": {
+          "name": "npwp",
+          "type": "varchar(32)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "jenis_wp": {
+          "name": "jenis_wp",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bentuk_usaha": {
+          "name": "bentuk_usaha",
+          "type": "varchar(80)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "industri": {
+          "name": "industri",
+          "type": "varchar(80)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "alamat": {
+          "name": "alamat",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aktif": {
+          "name": "aktif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "batch_impor_id": {
+          "name": "batch_impor_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "klien_npwp_unique": {
+          "name": "klien_npwp_unique",
+          "columns": [
+            {
+              "expression": "npwp",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "klien_batch_impor_id_batch_impor_id_fk": {
+          "name": "klien_batch_impor_id_batch_impor_id_fk",
+          "tableFrom": "klien",
+          "tableTo": "batch_impor",
+          "columnsFrom": [
+            "batch_impor_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "klien_created_by_users_id_fk": {
+          "name": "klien_created_by_users_id_fk",
+          "tableFrom": "klien",
+          "tableTo": "users",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "klien_updated_by_users_id_fk": {
+          "name": "klien_updated_by_users_id_fk",
+          "tableFrom": "klien",
+          "tableTo": "users",
+          "columnsFrom": [
+            "updated_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "klien_jenis_wp_check": {
+          "name": "klien_jenis_wp_check",
+          "value": "\"klien\".\"jenis_wp\" in ('badan', 'orang_pribadi')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.periode_buku": {
+      "name": "periode_buku",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "klien_id": {
+          "name": "klien_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nama": {
+          "name": "nama",
+          "type": "varchar(120)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tanggal_mulai": {
+          "name": "tanggal_mulai",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tanggal_akhir": {
+          "name": "tanggal_akhir",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'draft'"
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "periode_buku_klien_mulai_unique": {
+          "name": "periode_buku_klien_mulai_unique",
+          "columns": [
+            {
+              "expression": "klien_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "tanggal_mulai",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "periode_buku_klien_id_klien_id_fk": {
+          "name": "periode_buku_klien_id_klien_id_fk",
+          "tableFrom": "periode_buku",
+          "tableTo": "klien",
+          "columnsFrom": [
+            "klien_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "periode_buku_created_by_users_id_fk": {
+          "name": "periode_buku_created_by_users_id_fk",
+          "tableFrom": "periode_buku",
+          "tableTo": "users",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "periode_buku_updated_by_users_id_fk": {
+          "name": "periode_buku_updated_by_users_id_fk",
+          "tableFrom": "periode_buku",
+          "tableTo": "users",
+          "columnsFrom": [
+            "updated_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "periode_buku_status_check": {
+          "name": "periode_buku_status_check",
+          "value": "\"periode_buku\".\"status\" in ('draft', 'review', 'terkunci')"
+        },
+        "periode_buku_tanggal_check": {
+          "name": "periode_buku_tanggal_check",
+          "value": "\"periode_buku\".\"tanggal_akhir\" >= \"periode_buku\".\"tanggal_mulai\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.saldo_awal_akun": {
+      "name": "saldo_awal_akun",
+      "schema": "",
+      "columns": {
+        "periode_id": {
+          "name": "periode_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "akun_id": {
+          "name": "akun_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "debet": {
+          "name": "debet",
+          "type": "numeric(19, 2)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'0'"
+        },
+        "kredit": {
+          "name": "kredit",
+          "type": "numeric(19, 2)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'0'"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "saldo_awal_akun_periode_id_periode_buku_id_fk": {
+          "name": "saldo_awal_akun_periode_id_periode_buku_id_fk",
+          "tableFrom": "saldo_awal_akun",
+          "tableTo": "periode_buku",
+          "columnsFrom": [
+            "periode_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "saldo_awal_akun_akun_id_akun_id_fk": {
+          "name": "saldo_awal_akun_akun_id_akun_id_fk",
+          "tableFrom": "saldo_awal_akun",
+          "tableTo": "akun",
+          "columnsFrom": [
+            "akun_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "saldo_awal_akun_periode_id_akun_id_pk": {
+          "name": "saldo_awal_akun_periode_id_akun_id_pk",
+          "columns": [
+            "periode_id",
+            "akun_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "saldo_awal_akun_nilai_check": {
+          "name": "saldo_awal_akun_nilai_check",
+          "value": "\"saldo_awal_akun\".\"debet\" >= 0 and \"saldo_awal_akun\".\"kredit\" >= 0 and (\"saldo_awal_akun\".\"debet\" = 0 or \"saldo_awal_akun\".\"kredit\" = 0)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.tarif_pajak": {
+      "name": "tarif_pajak",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "klien_id": {
+          "name": "klien_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "jenis": {
+          "name": "jenis",
+          "type": "varchar(32)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "berlaku_dari": {
+          "name": "berlaku_dari",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "berlaku_sampai": {
+          "name": "berlaku_sampai",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tarif_persen": {
+          "name": "tarif_persen",
+          "type": "numeric(7, 4)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "parameter": {
+          "name": "parameter",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by": {
+          "name": "created_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "updated_by": {
+          "name": "updated_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "tarif_pajak_index": {
+          "name": "tarif_pajak_index",
+          "columns": [
+            {
+              "expression": "klien_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "jenis",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "berlaku_dari",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "tarif_pajak_klien_id_klien_id_fk": {
+          "name": "tarif_pajak_klien_id_klien_id_fk",
+          "tableFrom": "tarif_pajak",
+          "tableTo": "klien",
+          "columnsFrom": [
+            "klien_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "tarif_pajak_created_by_users_id_fk": {
+          "name": "tarif_pajak_created_by_users_id_fk",
+          "tableFrom": "tarif_pajak",
+          "tableTo": "users",
+          "columnsFrom": [
+            "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "tarif_pajak_updated_by_users_id_fk": {
+          "name": "tarif_pajak_updated_by_users_id_fk",
+          "tableFrom": "tarif_pajak",
+          "tableTo": "users",
+          "columnsFrom": [
+            "updated_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "tarif_pajak_jenis_check": {
+          "name": "tarif_pajak_jenis_check",
+          "value": "\"tarif_pajak\".\"jenis\" in ('pph21_tetap', 'pph21_tidak_tetap', 'pph21_tenaga_ahli', 'pph22', 'pph23', 'pph25', 'pph26', 'pph4_2_final', 'final_umkm', 'pph_badan', 'ptkp', 'tarif_progresif_op')"
+        },
+        "tarif_pajak_rentang_check": {
+          "name": "tarif_pajak_rentang_check",
+          "value": "\"tarif_pajak\".\"berlaku_sampai\" is null or \"tarif_pajak\".\"berlaku_sampai\" >= \"tarif_pajak\".\"berlaku_dari\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.users": {
+      "name": "users",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "email": {
+          "name": "email",
+          "type": "varchar(320)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "varchar(160)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "password_hash": {
+          "name": "password_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "varchar(32)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'admin'"
+        },
+        "is_active": {
+          "name": "is_active",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "refresh_token_hash": {
+          "name": "refresh_token_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "refresh_token_prev_hash": {
+          "name": "refresh_token_prev_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "refresh_token_prev_rotated_at": {
+          "name": "refresh_token_prev_rotated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "refresh_token_expires_at": {
+          "name": "refresh_token_expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "failed_login_count": {
+          "name": "failed_login_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "locked_until": {
+          "name": "locked_until",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_login_at": {
+          "name": "last_login_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "users_email_unique": {
+          "name": "users_email_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "email"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

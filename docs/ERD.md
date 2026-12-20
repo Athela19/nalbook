@@ -123,7 +123,7 @@ Neraca lajur, pivot bulanan, subledger piutang/hutang adalah **query** atas
 | `dokumen_arsip` | `klien_id`, `periode_id` nullable, `engagement_id` nullable, `kategori` (`bukti_potong`, `billing`, `bukti_bayar`, `bpe`, `lk_final`, `spt_final`, `tax_planning`, `stok_opname`, `lainnya`), `object_key` storage, `nama_file` | FR-86 |
 | `temuan` | `periode_id`, `kategori` (14 kategori NOTES file, bab PRD FR-91), `temuan`, `tindak_lanjut`, `status`, `penanggung_jawab_id`, `akun_id`/`transaksi_ref` nullable | Pengganti NOTES |
 | `skenario_tax_planning` | `klien_id`, `nama`, `asumsi` (JSON: penjualan/biaya/laba per tahun), `hasil` (JSON beban pajak), `dokumen_id` nullable | FR-87 |
-| `batch_impor` | `klien_id`, `jenis_file`, `nama_file_asli`, `status`, `jumlah_baris`, `jumlah_ditolak`, `laporan` (JSON ringkas penolakan) | TRD bab 6 |
+| `batch_impor` | `klien_id` (konteks, nullable), `jenis_file` (`klien`/`akun`), `nama_file_asli`, `status` (`diproses`/`ter-commit`/`gagal`), `jumlah_baris`, `jumlah_ditolak`, `laporan` (JSON ringkas rollback) | TRD bab 6; `id`-nya adalah flag rollback chunking — tabel target (`klien`, `akun`) menyimpan `batch_impor_id` |
 | `jejak_audit` | `pengguna_id`, `organisasi_id`, `aksi`, `entitas`, `entitas_id`, `sebelum`/`sesudah` (JSON ringkas), `waktu` | Append-only (FR-93) |
 
 ## 3. Aturan integritas penting

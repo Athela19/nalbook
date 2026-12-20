@@ -117,6 +117,7 @@ export async function listAkunFiltered(
       saldoNormal: akun.saldoNormal,
       indukId: akun.indukId,
       aktif: akun.aktif,
+      batchImporId: akun.batchImporId,
       barisNrcId: akun.barisNrcId,
       barisLrId: akun.barisLrId,
       barisNrcPajakId: akun.barisNrcPajakId,

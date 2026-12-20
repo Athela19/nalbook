@@ -19,7 +19,7 @@ tandai file rencana ini.
 | 08 | SPT Tahunan Orang Pribadi & Badan | FR-80…FR-82 | 3 | Belum dibuat |
 | 09 | Penyelesaian layanan: checklist, billing, Coretax/BPE, arsip | FR-83…FR-86 | 3 | Belum dibuat |
 | 10 | Tax Planning | FR-87 | 4 | Belum dibuat |
-| 11 | Impor & ekspor Excel penuh | FR-94…FR-96 | 1–2 | Belum dibuat |
+| 11 | Impor & ekspor Excel penuh | FR-94…FR-96 | 1–2 | Sebagian — modal impor shared (chunking flag + rollback) selesai untuk klien & COA (`docs/feat/11-impor-modal-shared.md`); importer per jenis lain & ekspor profil penuh belum |
 | 12 | Review: pemeriksaan, temuan, kunci periode, jejak audit | FR-90…FR-93 | 1–2 | Belum dibuat |
 
 ## Fondasi sebelum modul 01 (bagian dari modul 01)

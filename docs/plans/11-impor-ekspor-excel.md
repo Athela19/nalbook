@@ -1,6 +1,6 @@
 # 11 — Impor & Ekspor Excel
 
-Status: **BELUM DIBUAT** · Rilis 1–2 (inti impor menyatu di modul 01–03) · Acuan: PRD FR-94…FR-96, FR-05, FR-15; TRD bab 6–7; ERD: `batch_impor`.
+Status: **SEBAGIAN** — engine modal impor shared + chunking flag selesai 20 Desember 2026 (`docs/feat/11-impor-modal-shared.md`), aktif untuk klien & COA; importer per jenis lain dan ekspor profil penuh belum · Rilis 1–2 (inti impor menyatu di modul 01–03) · Acuan: PRD FR-94…FR-96, FR-05, FR-15; TRD bab 6–7; ERD: `batch_impor`.
 
 ## Tujuan
 
@@ -14,7 +14,7 @@ sheet yang sama seperti file referensi — tanpa dependensi file luar/sel tungga
 
 ## Cakupan
 
-1. Mesin impor umum (TRD bab 6): deteksi jenis file, pemetaan kolom tersimpan per klien, pratinjau, validasi per baris, commit per batch (idempotent), laporan penolakan yang dapat diunduh.
+1. Mesin impor umum (TRD bab 6): ~~modal shared, pratinjau, validasi per baris, commit per chunk dengan rollback flag `batch_impor_id`~~ selesai untuk klien & COA; sisa: deteksi jenis file, pemetaan kolom tersimpan per klien, idempotensi hash baris, laporan penolakan yang dapat diunduh.
 2. Normalisasi (wajib): kode akun float→teks + deteksi tabrakan, tanggal serial Excel, angka format Indonesia, baris total/selisih dilewati secara eksplisit, nama pihak di-trim/ditandai duplikat.
 3. Importer per jenis: kertas kerja lama (buku, ADJ, aset, pajak), mutasi bank (CSV/Excel, FR-15), buku jual/beli bulanan, WS bulanan internal, stok opname, Data ORI.
 4. Ekspor dua profil (TRD bab 7): `kertas-kerja` (15 sheet) dan `lk-final` (25 sheet) dengan judul dari klien/periode; nilai wajib, rumus per keputusan D-5.

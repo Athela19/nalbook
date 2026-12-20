@@ -63,8 +63,8 @@ bukan saling memanggil route handler.
 | ORM & migrasi | Drizzle ORM + drizzle-kit ✅ (bukan Prisma) | Query builder + SQL mentah untuk agregasi kompleks; skema TS sesuai stack. |
 | Auth | Custom cookie + JWT (`jose`) + refresh token ✅ (bukan Auth.js) | Login-only tanpa register, satu tabel `users` (bab 8.1). |
 | Penyimpanan file | Object storage kompatibel S3 (MinIO lokal/dev, S3 prod), diakses lewat satu interface `Storage` | Dokumen arsip, BPE, file impor mentah. **[putuskan: provider]** |
-| Excel baca | SheetJS (`xlsx`) | Membaca semua sheet KK/LK, tanggal serial Excel, paste dua arah. |
-| Excel tulis | ExcelJS | Styling ekspor (header, format rupiah, lebar kolom, freeze pane) meniru file referensi. |
+| Excel baca | SheetJS (`xlsx`) ✅ | Terpasang untuk modal impor shared (parse sheet pertama di client); membaca semua sheet KK/LK, tanggal serial Excel, paste dua arah menyusul di importer per jenis. |
+| Excel tulis | ExcelJS ✅ | Terpasang untuk template impor; styling ekspor (header, format rupiah, lebar kolom, freeze pane) meniru file referensi menyusul di profil ekspor. |
 | PDF | Cetak dari halaman laporan (`window.print` + stylesheet) v1; generator PDF bila perlu **[putuskan]** | Hindari dependensi berat di awal. |
 | Uang | `numeric(19,2)` di DB; desimal string/`decimal.js` di TS | BR-12: bukan float JS. |
 | Kisi data | Komponen tabel custom + virtualisasi baris untuk grid besar **[putuskan: library grid]** | Buku kas bisa 50.000 baris/periode (PRD bab 11). |
@@ -229,6 +229,16 @@ ke storage dengan `batch_impor` → parsing di server.
 6. Setiap baris terimpor menyimpan `batch_impor_id` + nomor baris sumber untuk
    penelusuran (seperti drill-down FR-31).
 
+Modal impor shared (`src/components/ui/ImportModal.tsx`, modul 11 sebagian):
+alur format data (header bertanda * untuk kolom wajib) + unduh template (ExcelJS) → unggah & parse di client
+(SheetJS) → preview + validasi per baris → proses **chunking dinamis per request** (<100 baris: 20/chunk; 100–1000: 200/chunk; >1000: 2000/chunk), progress bar sesuai baris ter-ACK, tanpa retry.
+Tiap chunk di-insert langsung dalam satu transaksi per chunk dengan flag
+`batch_impor_id` = id baris `batch_impor`; kegagalan (validasi/duplikat/network)
+memicu abort otomatis yang menghapus semua baris berflag itu dan menandai batch
+`gagal` (rollback kompensasi — bukan satu transaksi lintas request). Menu
+Impor & Ekspor di sidebar dihapus; impor selalu modal di halaman modulnya,
+ekspor per-menu tetap (CSV langsung) sampai profil ekspor penuh modul 11.
+
 Kertas kerja lama (FR-94) memakai jalur sama: buku kas dari sheet BANK/KAS,
 ADJ dari sheet ADJ, aset dari PENYUSUTAN, DPP dari PAJAK.
 
@@ -303,7 +313,12 @@ dan dilayani lewat Route Handler berotorisasi (bukan URL publik).
   JWT & cookie tanpa perlu login ulang; refresh turut berotasi setiap kali
   dipakai. Setiap halaman terproteksi sekarang bisa refresh secara proaktif
   sebelum 15 menit habis; bila refresh gagal (termasu 7 hari habis atau
-  sesi dicabut), dialihkan ke `/login`.
+  sesi dicabut), dialihkan ke `/login`. Selain itu `SessionRefresher`
+  membungkus `window.fetch` di layout terproteksi: panggilan API apa pun yang
+  membalas 401 memicu satu refresh token (single-flight), lalu request aslinya
+  diulang sekali — pengguna tidak perlu refresh browser manual saat access
+  token kedaluwarsa di tengah sesi. Refresh gagal mengarahkan ke `/login`;
+  endpoint `/api/auth/*` sendiri tidak ikut dibungkus agar tidak loop.
 - **Env:** `DATABASE_URL`, `AUTH_SECRET` (≥32 karakter, untuk signing JWT
   dan HMAC refresh), `SEED_ADMIN_*`. Lihat `.env.example`.
 - **UI login:** mode terang saja (tidak ada dark mode); semua warna kustom
@@ -358,8 +373,12 @@ dan dilayani lewat Route Handler berotorisasi (bukan URL publik).
   bab 4; refreshing satu akun ≤1 detik pada volume PRD bab 11.
 - Grid buku kas/bank memakai pagination server + render bertahap; tempel-dari-
   Excel diproses di client menjadi baris batch, commit per batch.
-- Impor besar berjalan per batch dalam satu request v1; bila file > batas
-  **[putuskan: batas MB/baris]**, pecah per sheet/masa.
+- Impor besar berjalan **per chunk dinamis** (<100 baris: 20/chunk;
+  100–1000: 200/chunk; >1000: 2000/chunk) dengan flag `batch_impor_id` +
+  rollback kompensasi saat gagal (bab 6); tanpa batas ukuran file/baris dan
+  tanpa retry. Batch `diproses` yatim (>30 menit) dibersihkan otomatis saat
+  batch import berikutnya dimulai (hapus berflag + status `gagal`/alasan
+  `orphan`).
 - Tidak ada cache hasil laporan sebelum periode dikunci; setelah dikunci,
   snapshot ekspor disimpan sebagai dokumen arsip.
 

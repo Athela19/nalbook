@@ -15,6 +15,66 @@ export default function SessionRefresher({
   const lastRefreshAt = useRef(0);
 
   useEffect(() => {
+    const originalFetch = window.fetch.bind(window);
+    let refreshPromise: Promise<boolean> | null = null;
+
+    function refreshOnce(): Promise<boolean> {
+      if (!refreshPromise) {
+        refreshPromise = (async () => {
+          try {
+            const response = await originalFetch("/api/auth/refresh", {
+              method: "POST",
+            });
+            if (response.ok) {
+              lastRefreshAt.current = Date.now();
+              return true;
+            }
+            return false;
+          } catch {
+            return false;
+          } finally {
+            refreshPromise = null;
+          }
+        })();
+      }
+      return refreshPromise;
+    }
+
+    async function patchedFetch(
+      input: RequestInfo | URL,
+      init?: RequestInit,
+    ): Promise<Response> {
+      const url =
+        typeof input === "string"
+          ? input
+          : input instanceof URL
+            ? input.toString()
+            : input.url;
+      if (url.includes("/api/auth/")) {
+        return originalFetch(input, init);
+      }
+      const retryInput = input instanceof Request ? input.clone() : input;
+      const response = await originalFetch(input, init);
+      if (response.status !== 401) {
+        return response;
+      }
+      const refreshed = await refreshOnce();
+      if (!refreshed) {
+        router.replace("/login");
+        return response;
+      }
+      return originalFetch(retryInput, init);
+    }
+
+    window.fetch = patchedFetch;
+    return () => {
+      if (window.fetch === patchedFetch) {
+        window.fetch = originalFetch;
+      }
+    };
+  }, [router]);
+
+  useEffect(() => {
     lastRefreshAt.current = Date.now();
 
     if (!needsRefresh) {

@@ -17,7 +17,6 @@ import {
   FiPercent,
   FiShield,
   FiShoppingCart,
-  FiUpload,
   FiUsers,
 } from "react-icons/fi";
 import type { SessionUser } from "@/src/server/auth/service";
@@ -73,7 +72,6 @@ export default function AppSidebar({ user }: { user: SessionUser | null }) {
       icon: <FiCompass size={18} />,
     },
     { href: "/tax-planning", label: "Tax Planning", icon: <FiShield size={18} /> },
-    { href: "/impor-ekspor", label: "Impor & Ekspor", icon: <FiUpload size={18} /> },
     { href: "/review", label: "Review & Audit", icon: <FiEye size={18} /> },
   ];
 

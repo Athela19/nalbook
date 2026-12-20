@@ -49,6 +49,39 @@ export const users = pgTable("users", {
 
 export type User = typeof users.$inferSelect;
 
+export const batchImpor = pgTable(
+  "batch_impor",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    klienId: uuid("klien_id"),
+    jenisFile: varchar("jenis_file", { length: 32 }).notNull(),
+    namaFileAsli: varchar("nama_file_asli", { length: 260 }).notNull(),
+    status: varchar("status", { length: 20 }).notNull().default("diproses"),
+    jumlahBaris: integer("jumlah_baris").notNull().default(0),
+    jumlahDitolak: integer("jumlah_ditolak").notNull().default(0),
+    laporan: jsonb("laporan"),
+    createdBy: uuid("created_by").references(() => users.id, {
+      onDelete: "set null",
+    }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    check(
+      "batch_impor_jenis_check",
+      sql`${t.jenisFile} in ('klien', 'akun')`,
+    ),
+    check(
+      "batch_impor_status_check",
+      sql`${t.status} in ('diproses', 'ter-commit', 'gagal')`,
+    ),
+    index("batch_impor_klien_status_idx").on(t.klienId, t.status),
+  ],
+);
+
+export type BatchImpor = typeof batchImpor.$inferSelect;
+
 export const klien = pgTable(
   "klien",
   {
@@ -60,6 +93,9 @@ export const klien = pgTable(
     industri: varchar("industri", { length: 80 }),
     alamat: text("alamat"),
     aktif: boolean("aktif").notNull().default(true),
+    batchImporId: uuid("batch_impor_id").references(() => batchImpor.id, {
+      onDelete: "set null",
+    }),
     createdBy: uuid("created_by").references(() => users.id, {
       onDelete: "set null",
     }),
@@ -182,6 +218,9 @@ export const akun = pgTable(
       onDelete: "set null",
     }),
     aktif: boolean("aktif").notNull().default(true),
+    batchImporId: uuid("batch_impor_id").references(() => batchImpor.id, {
+      onDelete: "set null",
+    }),
     barisNrcId: uuid("baris_nrc_id").references(() => barisLaporan.id, {
       onDelete: "set null",
     }),

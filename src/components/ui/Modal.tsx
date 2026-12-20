@@ -7,10 +7,11 @@ interface ModalProps {
   open: boolean;
   onClose: () => void;
   title: string;
+  wide?: boolean;
   children: ReactNode;
 }
 
-export default function Modal({ open, onClose, title, children }: ModalProps) {
+export default function Modal({ open, onClose, title, wide = false, children }: ModalProps) {
   useEffect(() => {
     if (!open) {
       return;
@@ -38,7 +39,7 @@ export default function Modal({ open, onClose, title, children }: ModalProps) {
     >
       <div
         onClick={(event) => event.stopPropagation()}
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-zinc-200 bg-inverse p-6 shadow-sm"
+        className={`max-h-[90vh] w-full ${wide ? "max-w-4xl" : "max-w-lg"} overflow-y-auto rounded-xl border border-zinc-200 bg-inverse p-6 shadow-sm`}
       >
         <div className="flex items-center justify-between gap-4 mb-6">
           <h2 className="text-lg font-semibold text-primary">{title}</h2>

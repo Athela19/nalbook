@@ -15,6 +15,8 @@ interface DataGridProps {
   sort?: { key: string; dir: "asc" | "desc" } | null;
   onSort?: (key: string) => void;
   footer?: ReactNode;
+  bodyHeightClass?: string;
+  wide?: boolean;
   children: ReactNode;
 }
 
@@ -24,6 +26,8 @@ export default function DataGrid({
   sort,
   onSort,
   footer,
+  bodyHeightClass = "h-[484px]",
+  wide = false,
   children,
 }: DataGridProps) {
   return (
@@ -33,8 +37,8 @@ export default function DataGrid({
           {title}
         </div>
       ) : null}
-      <div className="h-[484px] shrink-0 overflow-auto">
-        <table className="w-full text-left text-sm">
+      <div className={`${bodyHeightClass} shrink-0 overflow-auto`}>
+        <table className={`${wide ? "w-max min-w-full" : "w-full"} text-left text-sm`}>
           <thead className="sticky top-0 z-10 bg-zinc-100 text-zinc-600 shadow-sm">
             <tr>
               {columns.map((column) => {

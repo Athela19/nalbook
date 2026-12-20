@@ -15,7 +15,9 @@ import {
   FiUpload,
 } from "react-icons/fi";
 import Button from "@/src/components/ui/Button";
+import ImportModal from "@/src/components/ui/ImportModal";
 import Modal from "@/src/components/ui/Modal";
+import { IMPORT_DEFINITIONS } from "@/src/lib/impor";
 import DataGrid, {
   gridCellClass,
   gridRowClass,
@@ -918,7 +920,7 @@ export default function CoaList() {
       </div>
 
       <Modal
-        open={modalKind !== null}
+        open={modalKind !== null && modalKind !== "import"}
         onClose={() => setModalKind(null)}
         title={modalKind ? MODAL_TITLES[modalKind] : ""}
       >
@@ -949,18 +951,15 @@ export default function CoaList() {
           </div>
         ) : null}
 
-        {modalKind === "import" ? (
-          <div className="flex flex-col items-center gap-3 py-6 text-center">
-            <span className="text-primary">
-              <FiUpload size={40} />
-            </span>
-            <p className="text-sm text-zinc-500">
-              Import dari Excel sedang dalam proses development dan akan
-              tersedia di modul 11.
-            </p>
-          </div>
-        ) : null}
       </Modal>
+
+      <ImportModal
+        open={modalKind === "import"}
+        onClose={() => setModalKind(null)}
+        definition={IMPORT_DEFINITIONS.akun}
+        klienId={klienId}
+        onSelesai={() => setRefreshKey((key) => key + 1)}
+      />
     </>
   );
 }
