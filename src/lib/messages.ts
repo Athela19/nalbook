@@ -9,6 +9,7 @@ export const MESSAGES = {
   PERIODE_NOT_FOUND: "Periode tidak ditemukan.",
   SALDO_AWAL_INVALID_DATA: "Data saldo awal tidak valid.",
   SALDO_AWAL_TIDAK_SEIMBANG: "Total saldo awal debet dan kredit harus sama.",
+  BARIS_LAPORAN_INVALID_DATA: "Data baris laporan tidak valid.",
   AKUN_INVALID_DATA: "Data akun tidak valid.",
   AKUN_NOT_FOUND: "Akun tidak ditemukan.",
   IMPOR_JENIS_NOT_FOUND: "Jenis impor tidak ditemukan.",

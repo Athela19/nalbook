@@ -63,14 +63,14 @@ export function SelectDropdown({
       8,
       Math.min(rect.left, window.innerWidth - width - 8),
     );
-    const estimatedHeight = 224;
+    const estimatedHeight = Math.min(options.length * 37 + 2, 226);
     const below = rect.bottom + 4;
     const top =
       below + estimatedHeight <= window.innerHeight
         ? below
         : Math.max(8, rect.top - estimatedHeight - 4);
     return { top, left, width };
-  }, []);
+  }, [options.length]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -118,10 +118,28 @@ export function SelectDropdown({
   }, [isOpen, computePosition]);
 
   useEffect(() => {
-    if (!isOpen || activeIndex < 0) {
+    if (!isOpen) {
       return;
     }
-    popupRef.current
+    const popup = popupRef.current;
+    const button = buttonRef.current;
+    if (!popup || !button) {
+      return;
+    }
+    const popupRect = popup.getBoundingClientRect();
+    const buttonRect = button.getBoundingClientRect();
+    if (popupRect.bottom > window.innerHeight - 8) {
+      setPosition((prev) => ({
+        ...prev,
+        top: Math.max(8, buttonRect.top - popupRect.height - 4),
+      }));
+    }
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen || activeIndex < 0) {
+      return;
+    }    popupRef.current
       ?.querySelector(`[data-index="${activeIndex}"]`)
       ?.scrollIntoView({ block: "nearest" });
   }, [isOpen, activeIndex]);

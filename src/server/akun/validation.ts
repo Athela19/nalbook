@@ -27,6 +27,30 @@ export const akunSchema = z
       .regex(UUID_RE)
       .nullish()
       .transform((value) => value ?? undefined),
+    barisNrcId: z
+      .string()
+      .trim()
+      .regex(UUID_RE)
+      .nullish()
+      .transform((value) => value ?? undefined),
+    barisLrId: z
+      .string()
+      .trim()
+      .regex(UUID_RE)
+      .nullish()
+      .transform((value) => value ?? undefined),
+    barisNrcPajakId: z
+      .string()
+      .trim()
+      .regex(UUID_RE)
+      .nullish()
+      .transform((value) => value ?? undefined),
+    barisLrPajakId: z
+      .string()
+      .trim()
+      .regex(UUID_RE)
+      .nullish()
+      .transform((value) => value ?? undefined),
     aktif: z.boolean().optional(),
   })
   .superRefine((data, ctx) => {

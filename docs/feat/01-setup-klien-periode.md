@@ -313,9 +313,34 @@ npm run build
 - Angka dari UI boleh format Indonesia (`parseAngkaId`), dikirim sebagai
   string desimal kanonik dan divalidasi zod (`saldoAwalSchema`).
 
+## Pemetaan akun ke baris laporan (FR-04, 20 Desember 2026)
+
+- Modul server `src/server/barislaporan/`: list per klien (opsional filter
+  jenis), buat baris (induk harus seklien & sejenis), dan salin template
+  idempoten (lewati kode yang sudah ada per jenis).
+- Template awal (`TEMPLATE_BARIS_LAPORAN`, 39 baris) diturunkan dari
+  kategori PRD FR-70/71/74: NRC 15 baris (aset lancar/tetap/tidak berwujud,
+  hutang, modal), LR manufaktur 19 baris (penjualan → HPP → laba kotor →
+  biaya → laba setelah pajak), NRC-PAJAK 2 baris ringkas, LR-PAJAK 3 baris.
+  Belum struktur induk (subtotal adalah baris perlakuan, bukan agregasi).
+- Endpoint `GET|POST /api/klien/[id]/baris-laporan` dan
+  `POST /api/klien/[id]/baris-laporan/template`.
+- Form COA (buat/edit) kini wizard 2 langkah: langkah 1 berisi klien (mode
+  buat), kode, nama, tipe, saldo normal, induk (tombol Lanjut memvalidasi
+  isian wajib termasuk saldo normal untuk tipe non-grup); langkah 2 berisi
+  4 dropdown pemetaan (Baris NRC/LR/NRC Pajak/LR Pajak, opsi "Tidak
+  dipetakan"), status, tombol Kembali, dan Simpan/Tambah akun. Isinya
+  baris laporan milik
+  klien terpilih; bila klien belum punya baris laporan, tombol "Salin template
+  baris laporan" muncul sejajar tombol simpan. Server memvalidasi FK: harus milik klien
+  yang sama dan jenisnya cocok per kolom (`akunSchema` + `isValidPemetaan`).
+- UI kelola baris laporan (daftar/tambah manual dari halaman khusus) belum
+  dibuat — endpoint buat/list sudah tersedia.
+
 ## Sisa / tindak lanjut
 
 - Langkah 5: template garmen (akun + baris laporan) saat klien dibuat.
-- Langkah 6: pemetaan laporan dan tarif (FR-04/FR-08); impor COA sudah
-  selesai lewat modal impor modul 11.
+- Langkah 6: tarif (FR-08); pemetaan laporan (FR-04) selesai 20 Des 2026,
+  impor COA sudah selesai lewat modal impor modul 11.
+- UI kelola baris laporan belum tersedia (endpoint list/buat/template ada).
 - Ubah/hapus klien dan periode belum tersedia (hanya buat dan tampil).

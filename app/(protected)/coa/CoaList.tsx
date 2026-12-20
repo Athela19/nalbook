@@ -45,6 +45,10 @@ interface AkunRow {
   tipe: string;
   saldoNormal: string | null;
   indukId: string | null;
+  barisNrcId: string | null;
+  barisLrId: string | null;
+  barisNrcPajakId: string | null;
+  barisLrPajakId: string | null;
   indukKode: string | null;
   indukNama: string | null;
   aktif: boolean;
@@ -57,6 +61,10 @@ interface Draft {
   tipe: string;
   saldoNormal: string;
   indukId: string;
+  barisNrcId: string;
+  barisLrId: string;
+  barisNrcPajakId: string;
+  barisLrPajakId: string;
   aktif: string;
 }
 
@@ -67,8 +75,20 @@ const EMPTY_DRAFT: Draft = {
   tipe: "aset",
   saldoNormal: "",
   indukId: "",
+  barisNrcId: "",
+  barisLrId: "",
+  barisNrcPajakId: "",
+  barisLrPajakId: "",
   aktif: "aktif",
 };
+
+interface BarisOption {
+  id: string;
+  klienId: string;
+  jenis: string;
+  kode: string;
+  nama: string;
+}
 
 const TIPE_OPTIONS = [
   { value: "aset", label: "Aset" },
@@ -149,6 +169,8 @@ export default function CoaList() {
   const [indukOptions, setIndukOptions] = useState<
     { id: string; kode: string; nama: string }[]
   >([]);
+  const [barisOptions, setBarisOptions] = useState<BarisOption[]>([]);
+  const [templating, setTemplating] = useState(false);
   const [modalKind, setModalKind] = useState<ModalKind | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
   const [exportRequest, setExportRequest] = useState(0);
@@ -174,6 +196,7 @@ export default function CoaList() {
   const [loading, setLoading] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
+  const [formStep, setFormStep] = useState<1 | 2>(1);
   const [formError, setFormError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
@@ -359,6 +382,76 @@ export default function CoaList() {
     return () => controller.abort();
   }, [formKlienId, modalKind, refreshKey]);
 
+  useEffect(() => {
+    if (!formKlienId) {
+      return;
+    }
+    const controller = new AbortController();
+    async function loadBarisOptions() {
+      try {
+        const response = await fetch(
+          `/api/klien/${formKlienId}/baris-laporan`,
+          { signal: controller.signal },
+        );
+        const data = await response.json().catch(() => null);
+        if (!controller.signal.aborted) {
+          setBarisOptions(data?.ok ? (data.data.baris as BarisOption[]) : []);
+        }
+      } catch {
+        if (!controller.signal.aborted) {
+          setBarisOptions([]);
+        }
+      }
+    }
+    void loadBarisOptions();
+    return () => controller.abort();
+  }, [formKlienId, modalKind, refreshKey]);
+
+  function opsiBaris(jenis: string) {
+    return [
+      { value: "", label: "Tidak dipetakan" },
+      ...barisOptions
+        .filter(
+          (option) =>
+            option.jenis === jenis && option.klienId === formKlienId,
+        )
+        .map((option) => ({
+          value: option.id,
+          label: `${option.kode} — ${option.nama}`,
+        })),
+    ];
+  }
+
+  async function salinTemplateBaris() {
+    if (!formKlienId) {
+      return;
+    }
+    setTemplating(true);
+    try {
+      const response = await fetch(
+        `/api/klien/${formKlienId}/baris-laporan/template`,
+        { method: "POST" },
+      );
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data?.ok) {
+        setFormError(data?.message ?? MESSAGES.BARIS_LAPORAN_INVALID_DATA);
+        setTemplating(false);
+        return;
+      }
+      const listResponse = await fetch(
+        `/api/klien/${formKlienId}/baris-laporan`,
+      );
+      const listData = await listResponse.json().catch(() => null);
+      if (listData?.ok) {
+        setBarisOptions(listData.data.baris as BarisOption[]);
+      }
+      setTemplating(false);
+    } catch {
+      setFormError(MESSAGES.COMMON_NETWORK_ERROR);
+      setTemplating(false);
+    }
+  }
+
   const visibleColumns = ALL_COLUMNS.filter((c) => !hiddenCols.has(c.key));
   const activeFilterCount = tipeFilter.size + statusFilter.size;
   const currentPage = Math.min(page, totalPages);
@@ -395,6 +488,7 @@ export default function CoaList() {
   function openCreate() {
     setSelectedAkunId(null);
     setDraft({ ...EMPTY_DRAFT, klienId });
+    setFormStep(1);
     setFormError(null);
     setModalKind("create");
   }
@@ -409,8 +503,13 @@ export default function CoaList() {
       tipe: row.tipe,
       saldoNormal: row.saldoNormal ?? "",
       indukId: row.indukId ?? "",
+      barisNrcId: row.barisNrcId ?? "",
+      barisLrId: row.barisLrId ?? "",
+      barisNrcPajakId: row.barisNrcPajakId ?? "",
+      barisLrPajakId: row.barisLrPajakId ?? "",
       aktif: row.aktif ? "aktif" : "nonaktif",
     });
+    setFormStep(1);
     setFormError(null);
     setModalKind("edit");
   }
@@ -471,6 +570,10 @@ export default function CoaList() {
       tipe: draft.tipe,
       saldoNormal: draft.saldoNormal || null,
       indukId: draft.indukId || null,
+      barisNrcId: draft.barisNrcId || null,
+      barisLrId: draft.barisLrId || null,
+      barisNrcPajakId: draft.barisNrcPajakId || null,
+      barisLrPajakId: draft.barisLrPajakId || null,
       aktif: draft.aktif === "aktif",
     };
     try {
@@ -528,9 +631,26 @@ export default function CoaList() {
     }
   }
 
+  function lanjutKeStep2() {
+    if (
+      !formKlienId ||
+      !draft.kode.trim() ||
+      !draft.nama.trim() ||
+      !draft.tipe ||
+      (draft.tipe !== "grup" && !draft.saldoNormal)
+    ) {
+      setFormError(MESSAGES.AKUN_INVALID_DATA);
+      return;
+    }
+    setFormError(null);
+    setFormStep(2);
+  }
+
   function renderAkunForm() {
     return (
       <Form onSubmit={onSubmitAkun}>
+        {formStep === 1 ? (
+          <>
         {modalKind === "create" ? (
           <SelectDropdown
             label="Klien"
@@ -614,6 +734,52 @@ export default function CoaList() {
               })),
           ]}
         />
+          </>
+        ) : null}
+        {formStep === 2 ? (
+          <>
+        <SelectDropdown
+          label="Baris NRC"
+          name="barisNrcId"
+          value={draft.barisNrcId}
+          onChange={(event) =>
+            setDraft((prev) => ({ ...prev, barisNrcId: event.target.value }))
+          }
+          options={opsiBaris("nrc")}
+        />
+        <SelectDropdown
+          label="Baris LR"
+          name="barisLrId"
+          value={draft.barisLrId}
+          onChange={(event) =>
+            setDraft((prev) => ({ ...prev, barisLrId: event.target.value }))
+          }
+          options={opsiBaris("lr")}
+        />
+        <SelectDropdown
+          label="Baris NRC Pajak"
+          name="barisNrcPajakId"
+          value={draft.barisNrcPajakId}
+          onChange={(event) =>
+            setDraft((prev) => ({
+              ...prev,
+              barisNrcPajakId: event.target.value,
+            }))
+          }
+          options={opsiBaris("nrc_pajak")}
+        />
+        <SelectDropdown
+          label="Baris LR Pajak"
+          name="barisLrPajakId"
+          value={draft.barisLrPajakId}
+          onChange={(event) =>
+            setDraft((prev) => ({
+              ...prev,
+              barisLrPajakId: event.target.value,
+            }))
+          }
+          options={opsiBaris("lr_pajak")}
+        />
         <SelectDropdown
           label="Status"
           name="aktif"
@@ -627,23 +793,41 @@ export default function CoaList() {
             { value: "nonaktif", label: "Nonaktif" },
           ]}
         />
-        {modalKind === "edit" ? (
-          <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setModalKind(null)}
-            >
-              Batal
-            </Button>
-            <Button type="submit" loading={submitting}>
-              Simpan
+          </>
+        ) : null}
+        {formStep === 1 ? (
+          <div key="langkah-1" className="flex justify-end gap-2">
+            <Button type="button" onClick={lanjutKeStep2}>
+              Lanjut
             </Button>
           </div>
         ) : (
-          <Button type="submit" loading={submitting} className="self-end">
-            Tambah akun
-          </Button>
+          <div key="langkah-2" className="flex flex-wrap justify-end gap-2">
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => {
+                setFormError(null);
+                setFormStep(1);
+              }}
+            >
+              Kembali
+            </Button>
+            {formKlienId &&
+            !barisOptions.some((option) => option.klienId === formKlienId) ? (
+              <Button
+                type="button"
+                variant="secondary"
+                loading={templating}
+                onClick={() => void salinTemplateBaris()}
+              >
+                Salin template baris laporan
+              </Button>
+            ) : null}
+            <Button type="submit" loading={submitting}>
+              {modalKind === "edit" ? "Simpan" : "Tambah akun"}
+            </Button>
+          </div>
         )}
         {formError ? <FormMessage text={formError} /> : null}
       </Form>

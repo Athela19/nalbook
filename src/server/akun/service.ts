@@ -11,7 +11,7 @@ import {
 } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { db } from "../db/client";
-import { akun, klien as klienTable } from "../db/schema";
+import { akun, barisLaporan, klien as klienTable } from "../db/schema";
 import { isUuid } from "../klien/service";
 import type { akunSchema } from "./validation";
 import type { z } from "zod";
@@ -187,12 +187,50 @@ async function isValidInduk(
   return true;
 }
 
+async function isValidPemetaan(
+  klienId: string,
+  input: AkunInput,
+): Promise<boolean> {
+  const checks: [string | undefined, string][] = [
+    [input.barisNrcId, "nrc"],
+    [input.barisLrId, "lr"],
+    [input.barisNrcPajakId, "nrc_pajak"],
+    [input.barisLrPajakId, "lr_pajak"],
+  ];
+  for (const [id, jenis] of checks) {
+    if (!id) {
+      continue;
+    }
+    if (!isUuid(id)) {
+      return false;
+    }
+    const [row] = await db
+      .select({ id: barisLaporan.id })
+      .from(barisLaporan)
+      .where(
+        and(
+          eq(barisLaporan.id, id),
+          eq(barisLaporan.klienId, klienId),
+          eq(barisLaporan.jenis, jenis),
+        ),
+      )
+      .limit(1);
+    if (!row) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export async function createAkun(
   klienId: string,
   input: AkunInput,
   userId: string,
 ): Promise<string | null> {
   if (!(await isValidInduk(klienId, input.indukId))) {
+    return null;
+  }
+  if (!(await isValidPemetaan(klienId, input))) {
     return null;
   }
   const [row] = await db
@@ -204,6 +242,10 @@ export async function createAkun(
       tipe: input.tipe,
       saldoNormal: input.saldoNormal ?? null,
       indukId: input.indukId ?? null,
+      barisNrcId: input.barisNrcId ?? null,
+      barisLrId: input.barisLrId ?? null,
+      barisNrcPajakId: input.barisNrcPajakId ?? null,
+      barisLrPajakId: input.barisLrPajakId ?? null,
       aktif: input.aktif ?? true,
       createdBy: userId,
       updatedBy: userId,
@@ -221,6 +263,9 @@ export async function updateAkun(
   if (!(await isValidInduk(klienId, input.indukId, akunId))) {
     return false;
   }
+  if (!(await isValidPemetaan(klienId, input))) {
+    return false;
+  }
   await db
     .update(akun)
     .set({
@@ -229,6 +274,10 @@ export async function updateAkun(
       tipe: input.tipe,
       saldoNormal: input.saldoNormal ?? null,
       indukId: input.indukId ?? null,
+      barisNrcId: input.barisNrcId ?? null,
+      barisLrId: input.barisLrId ?? null,
+      barisNrcPajakId: input.barisNrcPajakId ?? null,
+      barisLrPajakId: input.barisLrPajakId ?? null,
       aktif: input.aktif ?? true,
       updatedBy: userId,
     })

@@ -39,9 +39,9 @@ export default function Modal({ open, onClose, title, wide = false, children }: 
     >
       <div
         onClick={(event) => event.stopPropagation()}
-        className={`max-h-[90vh] w-full ${wide ? "max-w-4xl" : "max-w-lg"} overflow-y-auto rounded-xl border border-zinc-200 bg-inverse p-6 shadow-sm`}
+        className={`flex max-h-[90vh] w-full ${wide ? "max-w-4xl" : "max-w-lg"} flex-col overflow-hidden rounded-xl border border-zinc-200 bg-inverse p-6 shadow-sm`}
       >
-        <div className="flex items-center justify-between gap-4 mb-6">
+        <div className="mb-6 flex shrink-0 items-center justify-between gap-4">
           <h2 className="text-lg font-semibold text-primary">{title}</h2>
           <button
             type="button"
@@ -52,7 +52,7 @@ export default function Modal({ open, onClose, title, wide = false, children }: 
             <FiX size={20} />
           </button>
         </div>
-        {children}
+        <div className="min-h-0 flex-1 overflow-y-auto">{children}</div>
       </div>
     </div>
   );
