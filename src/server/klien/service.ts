@@ -1,7 +1,14 @@
-import { asc, desc, eq, ilike, inArray, or, and, type SQL } from "drizzle-orm";
+import { asc, desc, eq, ilike, inArray, notInArray, or, and, type SQL } from "drizzle-orm";
 import { db } from "../db/client";
-import { klien, periodeBuku, type Klien, type PeriodeBuku } from "../db/schema";
-import type { klienSchema, periodeSchema } from "./validation";
+import {
+  akun,
+  klien,
+  periodeBuku,
+  saldoAwalAkun,
+  type Klien,
+  type PeriodeBuku,
+} from "../db/schema";
+import type { klienSchema, periodeSchema, saldoAwalSchema } from "./validation";
 import type { z } from "zod";
 
 const UUID_RE =
@@ -162,4 +169,147 @@ export async function listKlienFiltered(
     .offset((page - 1) * params.pageSize);
 
   return { rows, total, page, totalPages };
+}
+
+export interface SaldoAwalBaris {
+  akunId: string;
+  kode: string;
+  nama: string;
+  tipe: string;
+  debet: string;
+  kredit: string;
+}
+
+type SaldoAwalInput = z.infer<typeof saldoAwalSchema>["baris"][number];
+
+export type SimpanSaldoAwalResult =
+  | { ok: true; totalDebet: string; totalKredit: string; tersimpan: number }
+  | { ok: false; kind: "periode" | "akun" | "seimbang" };
+
+function keSen(nominal: string): bigint {
+  const [utuh, desimal = ""] = nominal.split(".");
+  return BigInt(utuh) * BigInt(100) + BigInt((desimal + "00").slice(0, 2));
+}
+
+function dariSen(sen: bigint): string {
+  return `${sen / BigInt(100)}.${String(sen % BigInt(100)).padStart(2, "0")}`;
+}
+
+async function periodeMilikKlien(
+  klienId: string,
+  periodeId: string,
+): Promise<boolean> {
+  if (!isUuid(klienId) || !isUuid(periodeId)) {
+    return false;
+  }
+  const [row] = await db
+    .select({ id: periodeBuku.id })
+    .from(periodeBuku)
+    .where(and(eq(periodeBuku.id, periodeId), eq(periodeBuku.klienId, klienId)))
+    .limit(1);
+  return Boolean(row);
+}
+
+export async function listSaldoAwal(
+  klienId: string,
+  periodeId: string,
+): Promise<SaldoAwalBaris[] | null> {
+  if (!(await periodeMilikKlien(klienId, periodeId))) {
+    return null;
+  }
+  const rows = await db
+    .select({
+      akunId: akun.id,
+      kode: akun.kode,
+      nama: akun.nama,
+      tipe: akun.tipe,
+      debet: saldoAwalAkun.debet,
+      kredit: saldoAwalAkun.kredit,
+    })
+    .from(akun)
+    .leftJoin(
+      saldoAwalAkun,
+      and(
+        eq(saldoAwalAkun.akunId, akun.id),
+        eq(saldoAwalAkun.periodeId, periodeId),
+      ),
+    )
+    .where(
+      and(
+        eq(akun.klienId, klienId),
+        notInArray(akun.tipe, ["grup", "ikhtisar"]),
+      ),
+    )
+    .orderBy(asc(akun.kode));
+  return rows.map((row) => ({
+    akunId: row.akunId,
+    kode: row.kode,
+    nama: row.nama,
+    tipe: row.tipe,
+    debet: row.debet ?? "0",
+    kredit: row.kredit ?? "0",
+  }));
+}
+
+export async function simpanSaldoAwal(
+  klienId: string,
+  periodeId: string,
+  baris: SaldoAwalInput[],
+): Promise<SimpanSaldoAwalResult> {
+  if (!(await periodeMilikKlien(klienId, periodeId))) {
+    return { ok: false, kind: "periode" };
+  }
+  const ids = [...new Set(baris.map((row) => row.akunId))];
+  const akunRows = ids.length
+    ? await db
+        .select({ id: akun.id, tipe: akun.tipe })
+        .from(akun)
+        .where(and(eq(akun.klienId, klienId), inArray(akun.id, ids)))
+    : [];
+  const validIds = new Set(
+    akunRows
+      .filter((row) => row.tipe !== "grup" && row.tipe !== "ikhtisar")
+      .map((row) => row.id),
+  );
+  if (ids.some((id) => !validIds.has(id))) {
+    return { ok: false, kind: "akun" };
+  }
+
+  let totalDebet = BigInt(0);
+  let totalKredit = BigInt(0);
+  const tersimpan: { akunId: string; debet: string; kredit: string }[] = [];
+  for (const row of baris) {
+    const debet = keSen(row.debet);
+    const kredit = keSen(row.kredit);
+    totalDebet += debet;
+    totalKredit += kredit;
+    if (debet > BigInt(0) || kredit > BigInt(0)) {
+      tersimpan.push({
+        akunId: row.akunId,
+        debet: dariSen(debet),
+        kredit: dariSen(kredit),
+      });
+    }
+  }
+  if (totalDebet !== totalKredit) {
+    return { ok: false, kind: "seimbang" };
+  }
+
+  await db.transaction(async (tx) => {
+    await tx
+      .delete(saldoAwalAkun)
+      .where(eq(saldoAwalAkun.periodeId, periodeId));
+    if (tersimpan.length > 0) {
+      await tx.insert(saldoAwalAkun).values(
+        tersimpan.map((row) => ({ periodeId, ...row })),
+      );
+    }
+  });
+
+  return {
+    ok: true,
+    totalDebet: dariSen(totalDebet),
+    totalKredit: dariSen(totalKredit),
+    tersimpan: tersimpan.length,
+  };
 }

@@ -18,7 +18,7 @@ import Button from "@/src/components/ui/Button";
 import ImportModal from "@/src/components/ui/ImportModal";
 import ExportModal from "@/src/components/ui/ExportModal";
 import Modal from "@/src/components/ui/Modal";
-import { IMPORT_DEFINITIONS } from "@/src/lib/impor";
+import { IMPORT_DEFINITIONS, parseAngkaId } from "@/src/lib/impor";
 import DataGrid, {
   gridCellClass,
   gridRowClass,
@@ -90,6 +90,7 @@ type ModalKind =
   | "create"
   | "detail"
   | "periode-create"
+  | "saldo-awal"
   | "edit"
   | "delete"
   | "import";
@@ -98,10 +99,19 @@ const MODAL_TITLES: Record<ModalKind, string> = {
   create: "Tambah klien",
   detail: "Periode",
   "periode-create": "Tambah periode",
+  "saldo-awal": "Saldo awal",
   edit: "Edit Klien",
   delete: "Hapus Klien",
   import: "Import",
 };
+
+interface SaldoAwalRow {
+  akunId: string;
+  kode: string;
+  nama: string;
+  debet: string;
+  kredit: string;
+}
 
 function cellValue(row: KlienRow, key: ColKey): string {
   switch (key) {
@@ -181,6 +191,23 @@ export default function KlienList() {
     tanggalMulai: "",
     tanggalAkhir: "",
   });
+  const [saldoPeriode, setSaldoPeriode] = useState<PeriodeRow | null>(null);
+  const [saldoBaris, setSaldoBaris] = useState<SaldoAwalRow[]>([]);
+  const [saldoError, setSaldoError] = useState<string | null>(null);
+  const [saldoLoading, setSaldoLoading] = useState(false);
+  const [saldoSaving, setSaldoSaving] = useState(false);
+  const [periodePage, setPeriodePage] = useState(1);
+  const [periodePageSize, setPeriodePageSize] = useState(10);
+  const [periodeSort, setPeriodeSort] = useState<{
+    key: string;
+    dir: "asc" | "desc";
+  }>({ key: "nama", dir: "asc" });
+  const [saldoPage, setSaldoPage] = useState(1);
+  const [saldoPageSize, setSaldoPageSize] = useState(10);
+  const [saldoSort, setSaldoSort] = useState<{
+    key: string;
+    dir: "asc" | "desc";
+  }>({ key: "kode", dir: "asc" });
   const colRef = useRef<HTMLDivElement>(null);
   const filterRef = useRef<HTMLDivElement>(null);
 
@@ -333,6 +360,9 @@ export default function KlienList() {
     setDetailPeriods([]);
     setPeriodeError(null);
     setPeriodeDraft({ nama: "", tanggalMulai: "", tanggalAkhir: "" });
+    setPeriodePage(1);
+    setPeriodePageSize(10);
+    setPeriodeSort({ key: "nama", dir: "asc" });
     setModalKind("detail");
   }
 
@@ -523,6 +553,281 @@ export default function KlienList() {
       setPeriodeSubmitting(false);
     }
   }
+
+  async function openSaldoAwal(periode: PeriodeRow) {
+    if (!selectedId) {
+      return;
+    }
+    setSaldoPeriode(periode);
+    setSaldoBaris([]);
+    setSaldoError(null);
+    setSaldoPage(1);
+    setSaldoPageSize(10);
+    setSaldoSort({ key: "kode", dir: "asc" });
+    setModalKind("saldo-awal");
+    setSaldoLoading(true);
+    try {
+      const response = await fetch(
+        `/api/klien/${selectedId}/periode/${periode.id}/saldo-awal`,
+      );
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data?.ok) {
+        setSaldoError(data?.message ?? MESSAGES.SALDO_AWAL_INVALID_DATA);
+        setSaldoLoading(false);
+        return;
+      }
+      setSaldoBaris(
+        (data.data.baris as {
+          akunId: string;
+          kode: string;
+          nama: string;
+          debet: string;
+          kredit: string;
+        }[]).map((row) => ({
+          akunId: row.akunId,
+          kode: row.kode,
+          nama: row.nama,
+          debet: Number(row.debet) === 0 ? "" : row.debet,
+          kredit: Number(row.kredit) === 0 ? "" : row.kredit,
+        })),
+      );
+      setSaldoLoading(false);
+    } catch {
+      setSaldoError(MESSAGES.COMMON_NETWORK_ERROR);
+      setSaldoLoading(false);
+    }
+  }
+
+  function hitungTotalSaldo() {
+    let totalDebet = 0;
+    let totalKredit = 0;
+    let valid = true;
+    for (const row of saldoBaris) {
+      for (const [side, text] of [
+        ["debet", row.debet],
+        ["kredit", row.kredit],
+      ] as const) {
+        if (!text.trim()) {
+          continue;
+        }
+        const value = parseAngkaId(text);
+        if (value === null || value < 0) {
+          valid = false;
+          continue;
+        }
+        if (side === "debet") {
+          totalDebet += value;
+        } else {
+          totalKredit += value;
+        }
+      }
+    }
+    return { totalDebet, totalKredit, valid };
+  }
+
+  async function onSubmitSaldoAwal() {
+    if (!selectedId || !saldoPeriode) {
+      return;
+    }
+    setSaldoError(null);
+    const baris: { akunId: string; debet: string; kredit: string }[] = [];
+    for (const row of saldoBaris) {
+      const debet = row.debet.trim() ? parseAngkaId(row.debet) : 0;
+      const kredit = row.kredit.trim() ? parseAngkaId(row.kredit) : 0;
+      if (
+        debet === null ||
+        kredit === null ||
+        debet < 0 ||
+        kredit < 0 ||
+        (debet > 0 && kredit > 0)
+      ) {
+        setSaldoError(MESSAGES.SALDO_AWAL_INVALID_DATA);
+        return;
+      }
+      if (debet > 0 || kredit > 0) {
+        baris.push({
+          akunId: row.akunId,
+          debet: String(debet),
+          kredit: String(kredit),
+        });
+      }
+    }
+    setSaldoSaving(true);
+    try {
+      const response = await fetch(
+        `/api/klien/${selectedId}/periode/${saldoPeriode.id}/saldo-awal`,
+        {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ baris }),
+        },
+      );
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data?.ok) {
+        setSaldoError(data?.message ?? MESSAGES.SALDO_AWAL_INVALID_DATA);
+        setSaldoSaving(false);
+        return;
+      }
+      setSaldoSaving(false);
+      setModalKind("detail");
+    } catch {
+      setSaldoError(MESSAGES.COMMON_NETWORK_ERROR);
+      setSaldoSaving(false);
+    }
+  }
+
+  const saldoTotal = hitungTotalSaldo();
+  const formatRupiah = (value: number) =>
+    new Intl.NumberFormat("id-ID", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(value);
+
+  function toggleSort(
+    current: { key: string; dir: "asc" | "desc" },
+    setter: (value: { key: string; dir: "asc" | "desc" }) => void,
+    resetPage: (value: number) => void,
+    key: string,
+  ) {
+    setter(
+      current.key === key
+        ? { key, dir: current.dir === "asc" ? "desc" : "asc" }
+        : { key, dir: "asc" },
+    );
+    resetPage(1);
+  }
+
+  function gridFooter(opts: {
+    pageSize: number;
+    setPageSize: (value: number) => void;
+    setPage: (value: number) => void;
+    currentPage: number;
+    totalPages: number;
+    start: number;
+    count: number;
+    total: number;
+    onReload: () => void;
+  }) {
+    return (
+      <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-zinc-600">
+        <div className="flex flex-wrap items-center gap-1">
+          <SelectDropdown
+            label="Baris per halaman"
+            hideLabel
+            value={String(opts.pageSize)}
+            onChange={(event) => {
+              opts.setPageSize(Number(event.target.value));
+              opts.setPage(1);
+            }}
+            options={[
+              { value: "10", label: "10" },
+              { value: "25", label: "25" },
+              { value: "50", label: "50" },
+            ]}
+          />
+          <Button
+            size="icon"
+            variant="secondary"
+            disabled={opts.currentPage <= 1}
+            onClick={() => opts.setPage(1)}
+            ariaLabel="Halaman pertama"
+          >
+            <FiChevronsLeft size={16} />
+          </Button>
+          <Button
+            size="icon"
+            variant="secondary"
+            disabled={opts.currentPage <= 1}
+            onClick={() => opts.setPage(opts.currentPage - 1)}
+            ariaLabel="Halaman sebelumnya"
+          >
+            <FiChevronLeft size={16} />
+          </Button>
+          <span>
+            Halaman {opts.currentPage} dari {opts.totalPages}
+          </span>
+          <Button
+            size="icon"
+            variant="secondary"
+            disabled={opts.currentPage >= opts.totalPages}
+            onClick={() => opts.setPage(opts.currentPage + 1)}
+            ariaLabel="Halaman berikutnya"
+          >
+            <FiChevronRight size={16} />
+          </Button>
+          <Button
+            size="icon"
+            variant="secondary"
+            disabled={opts.currentPage >= opts.totalPages}
+            onClick={() => opts.setPage(opts.totalPages)}
+            ariaLabel="Halaman terakhir"
+          >
+            <FiChevronsRight size={16} />
+          </Button>
+          <Button
+            size="icon"
+            variant="secondary"
+            onClick={opts.onReload}
+            ariaLabel="Muat ulang"
+          >
+            <FiRefreshCw size={14} />
+          </Button>
+        </div>
+        <p>
+          Menampilkan {opts.count === 0 ? 0 : opts.start + 1}–
+          {opts.start + opts.count} dari {opts.total} data
+        </p>
+      </div>
+    );
+  }
+
+  const periodeTerurut = [...detailPeriods].sort((a, b) => {
+    const factor = periodeSort.dir === "asc" ? 1 : -1;
+    if (periodeSort.key === "periode") {
+      return factor * a.tanggalMulai.localeCompare(b.tanggalMulai);
+    }
+    if (periodeSort.key === "status") {
+      return factor * a.status.localeCompare(b.status);
+    }
+    return factor * a.nama.localeCompare(b.nama);
+  });
+  const periodeTotalPages = Math.max(
+    1,
+    Math.ceil(periodeTerurut.length / periodePageSize),
+  );
+  const periodeCurrentPage = Math.min(periodePage, periodeTotalPages);
+  const periodeStart = (periodeCurrentPage - 1) * periodePageSize;
+  const periodeRows = periodeTerurut.slice(
+    periodeStart,
+    periodeStart + periodePageSize,
+  );
+
+  const saldoTerurut = [...saldoBaris].sort((a, b) => {
+    const factor = saldoSort.dir === "asc" ? 1 : -1;
+    if (saldoSort.key === "nama") {
+      return factor * a.nama.localeCompare(b.nama);
+    }
+    if (saldoSort.key === "debet") {
+      return (
+        factor *
+        ((parseAngkaId(a.debet) ?? 0) - (parseAngkaId(b.debet) ?? 0))
+      );
+    }
+    if (saldoSort.key === "kredit") {
+      return (
+        factor *
+        ((parseAngkaId(a.kredit) ?? 0) - (parseAngkaId(b.kredit) ?? 0))
+      );
+    }
+    return factor * a.kode.localeCompare(b.kode);
+  });
+  const saldoTotalPages = Math.max(
+    1,
+    Math.ceil(saldoTerurut.length / saldoPageSize),
+  );
+  const saldoCurrentPage = Math.min(saldoPage, saldoTotalPages);
+  const saldoStart = (saldoCurrentPage - 1) * saldoPageSize;
+  const saldoRows = saldoTerurut.slice(saldoStart, saldoStart + saldoPageSize);
 
   return (
     <>
@@ -793,6 +1098,7 @@ export default function KlienList() {
       <Modal
         open={modalKind !== null && modalKind !== "import"}
         onClose={() => setModalKind(null)}
+        wide={modalKind === "saldo-awal" || modalKind === "detail"}
         title={
           modalKind === "detail"
             ? `Periode ${selectedNama}`
@@ -848,14 +1154,34 @@ export default function KlienList() {
             <div className="flex flex-col gap-6">
               <div className="flex flex-col gap-3">
                 <DataGrid
+                  tinggiBadan="h-auto"
                   title="Data Periode"
                   columns={[
-                    { label: "Nama" },
-                    { label: "Periode" },
-                    { label: "Status" },
+                    { label: "Nama", sortKey: "nama" },
+                    { label: "Periode", sortKey: "periode" },
+                    { label: "Status", sortKey: "status" },
+                    { label: "Saldo awal" },
                   ]}
+                  sort={periodeSort}
+                  onSort={(key) =>
+                    toggleSort(periodeSort, setPeriodeSort, setPeriodePage, key)
+                  }
+                  footer={gridFooter({
+                    pageSize: periodePageSize,
+                    setPageSize: setPeriodePageSize,
+                    setPage: setPeriodePage,
+                    currentPage: periodeCurrentPage,
+                    totalPages: periodeTotalPages,
+                    start: periodeStart,
+                    count: periodeRows.length,
+                    total: periodeTerurut.length,
+                    onReload: () => {
+                      setPeriodePage(1);
+                      setDetailRefresh((key) => key + 1);
+                    },
+                  })}
                 >
-                  {detailPeriods.map((row) => (
+                  {periodeRows.map((row) => (
                     <tr key={row.id} className={gridRowClass}>
                       <td className={`${gridCellClass} font-medium`}>
                         {row.nama}
@@ -865,6 +1191,14 @@ export default function KlienList() {
                         {formatTanggal(row.tanggalAkhir)}
                       </td>
                       <td className={gridCellClass}>{row.status}</td>
+                      <td className={gridCellClass}>
+                        <Button
+                          variant="secondary"
+                          onClick={() => void openSaldoAwal(row)}
+                        >
+                          Saldo awal
+                        </Button>
+                      </td>
                     </tr>
                   ))}
                 </DataGrid>
@@ -887,6 +1221,115 @@ export default function KlienList() {
               </div>
             </div>
           )
+        ) : null}
+
+        {modalKind === "saldo-awal" ? (
+          <div className="flex flex-col gap-4">
+            {saldoLoading ? (
+              <div className="min-h-40" />
+            ) : (
+              <DataGrid
+                wide
+                tinggiBadan="h-auto"
+                title="Saldo Awal"
+                columns={[
+                  { label: "Kode", sortKey: "kode" },
+                  { label: "Nama akun", sortKey: "nama" },
+                  { label: "Debet", sortKey: "debet" },
+                  { label: "Kredit", sortKey: "kredit" },
+                ]}
+                sort={saldoSort}
+                onSort={(key) =>
+                  toggleSort(saldoSort, setSaldoSort, setSaldoPage, key)
+                }
+                footer={
+                  <div className="flex flex-col gap-2">
+                    <p className="text-sm text-zinc-700">
+                      Total debet {formatRupiah(saldoTotal.totalDebet)} · Total
+                      kredit {formatRupiah(saldoTotal.totalKredit)}
+                      {saldoTotal.valid &&
+                      Math.round(saldoTotal.totalDebet * 100) ===
+                        Math.round(saldoTotal.totalKredit * 100)
+                        ? " · Seimbang"
+                        : " · Belum seimbang"}
+                    </p>
+                    {gridFooter({
+                      pageSize: saldoPageSize,
+                      setPageSize: setSaldoPageSize,
+                      setPage: setSaldoPage,
+                      currentPage: saldoCurrentPage,
+                      totalPages: saldoTotalPages,
+                      start: saldoStart,
+                      count: saldoRows.length,
+                      total: saldoTerurut.length,
+                      onReload: () => {
+                        if (saldoPeriode) {
+                          void openSaldoAwal(saldoPeriode);
+                        }
+                      },
+                    })}
+                  </div>
+                }
+              >
+                {saldoRows.map((row) => (
+                  <tr key={row.akunId} className={gridRowClass}>
+                    <td className={gridCellClass}>{row.kode}</td>
+                    <td className={gridCellClass}>{row.nama}</td>
+                    <td className={gridCellClass}>
+                      <input
+                        aria-label={`Debet ${row.kode}`}
+                        className="w-full rounded-md border border-zinc-300 px-3 py-2 text-right font-normal outline-none focus:border-primary"
+                        value={row.debet}
+                        onChange={(event) =>
+                          setSaldoBaris((prev) =>
+                            prev.map((item) =>
+                              item.akunId === row.akunId
+                                ? { ...item, debet: event.target.value }
+                                : item,
+                            ),
+                          )
+                        }
+                      />
+                    </td>
+                    <td className={gridCellClass}>
+                      <input
+                        aria-label={`Kredit ${row.kode}`}
+                        className="w-full rounded-md border border-zinc-300 px-3 py-2 text-right font-normal outline-none focus:border-primary"
+                        value={row.kredit}
+                        onChange={(event) =>
+                          setSaldoBaris((prev) =>
+                            prev.map((item) =>
+                              item.akunId === row.akunId
+                                ? { ...item, kredit: event.target.value }
+                                : item,
+                            ),
+                          )
+                        }
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </DataGrid>
+            )}
+            <div className="flex justify-end">
+              <div className="flex gap-2">
+                <Button
+                  variant="secondary"
+                  onClick={() => setModalKind("detail")}
+                >
+                  Batal
+                </Button>
+                <Button
+                  loading={saldoSaving}
+                  disabled={saldoLoading}
+                  onClick={() => void onSubmitSaldoAwal()}
+                >
+                  Simpan
+                </Button>
+              </div>
+            </div>
+            {saldoError ? <FormMessage text={saldoError} /> : null}
+          </div>
         ) : null}
 
         {modalKind === "periode-create" ? (

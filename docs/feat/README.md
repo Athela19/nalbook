@@ -13,7 +13,8 @@ terverifikasi**, sesuai konvensi di `AGENTS.md`.
   akun, tarif_pajak, saldo_awal_akun) dan halaman klien + periode buku
   dengan sidebar, datagrid titik tiga, dan modal tambah klien.
   Langkah 3 selesai 20 Des 2026: CRUD COA manual di menu COA terpisah (`/coa`).
-  Saldo awal/pemetaan/tarif/impor belum dikerjakan.
+  Saldo awal (FR-06) selesai 20 Des 2026: editor per periode dengan cek
+  total D = K. Pemetaan/tarif/template garmen belum dikerjakan.
 - `11-impor-modal-shared.md` — **modal impor shared selesai** (20 Des 2026):
   menu Impor & Ekspor sidebar dihapus; `ImportModal` generik (format data + unduh
   template → unggah → preview → chunking dinamis → rollback flag

@@ -291,10 +291,31 @@ npm run build
   terutama pilihan Induk saat edit akun.
 - Kolom Induk pada grid COA hanya menampilkan kode induknya.
 
+## Saldo awal per periode (FR-06, 20 Desember 2026)
+
+- Editor saldo awal dibuka dari tombol **Saldo awal** pada baris periode di
+  modal Periode klien. Modal hanya berisi header "Saldo awal" dan grid akun
+  klien (kecuali `grup` dan `ikhtisar`) dengan kolom Debet/Kredit; baris
+  total debet/kredit + status Seimbang/Belum seimbang berada di footer
+  grid di atas pagination. Grid modal Periode dan modal Saldo awal
+  memakai pola datagrid menu utama (sort header + footer pagination
+  10/25/50 + muat ulang), client-side karena datanya sudah ter-load penuh;
+  input saldo awal hanya me-render baris halaman aktif, total D/K tetap
+  atas semua akun. Kedua modal memakai lebar `wide` dan body grid
+  `h-auto` (tinggi mengikuti isi) agar tidak ada scrollbar internal.
+- Endpoint `GET|POST /api/klien/[id]/periode/[periodeId]/saldo-awal`:
+  simpan bersifat ganti-semua dalam satu transaksi (hapus lama, insert baru;
+  baris nol dilewati). Server otoritatif: akun harus milik klien dan bukan
+  grup/ikhtisar, satu sisi per akun (juga dicek constraint tabel), dan
+  **total debet = total kredit** dihitung dalam sen (bigint) — tidak seimbang
+  ditolak `SALDO_AWAL_TIDAK_SEIMBANG`; periode/klien tidak ditemukan dan
+  klien nonaktif mengikuti pola pesan existing.
+- Angka dari UI boleh format Indonesia (`parseAngkaId`), dikirim sebagai
+  string desimal kanonik dan divalidasi zod (`saldoAwalSchema`).
+
 ## Sisa / tindak lanjut
 
-- Langkah 4: editor saldo awal per periode (cek total D = K).
 - Langkah 5: template garmen (akun + baris laporan) saat klien dibuat.
-- Langkah 6: pemetaan laporan, tarif, dan impor COA (menunggu keputusan
-  dependency SheetJS).
+- Langkah 6: pemetaan laporan dan tarif (FR-04/FR-08); impor COA sudah
+  selesai lewat modal impor modul 11.
 - Ubah/hapus klien dan periode belum tersedia (hanya buat dan tampil).
