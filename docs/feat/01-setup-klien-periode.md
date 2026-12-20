@@ -337,6 +337,22 @@ npm run build
 - UI kelola baris laporan (daftar/tambah manual dari halaman khusus) belum
   dibuat — endpoint buat/list sudah tersedia.
 
+## Seeding ulang dari nol (20 Desember 2026)
+
+- Script baru `scripts/reset-db.ts` (`npm run db:reset`) mengosongkan semua
+  tabel publik (`TRUNCATE ... RESTART IDENTITY CASCADE`, didahului log
+  jumlah baris tiap tabel).
+- `scripts/seed-data.ts` diselaraskan dengan kode terkini: baris laporan
+  memakai `TEMPLATE_BARIS_LAPORAN` bersama (39 baris/klien) menggantikan
+  definisi lama 14 baris, dan pemetaan `AKUN_SEEDS` kini menunjuk kode
+  template baru (mis. Kas Kecil → NRC "2"). Saldo awal seed tetap seimbang
+  per periode (25jt + 75jt D = 40jt + 60jt K).
+- Urutan seeding ulang: `npm run db:reset` → `npm run db:seed` →
+  `npm run db:seed:data`. Terverifikasi: 12 klien × (15 akun, 39 baris
+  laporan), 48 baris saldo awal di 12 periode semuanya seimbang, 4 tarif
+  global, pemetaan terisi (NRC 108, LR 60, NRC-Pajak 108, LR-Pajak 36 dari
+  180 akun), `batch_impor` kosong.
+
 ## Sisa / tindak lanjut
 
 - Langkah 5: template garmen (akun + baris laporan) saat klien dibuat.

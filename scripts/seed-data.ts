@@ -9,6 +9,7 @@ import {
   tarifPajak,
   users,
 } from "../src/server/db/schema";
+import { TEMPLATE_BARIS_LAPORAN } from "../src/server/barislaporan/template";
 
 function loadDotEnv(): void {
   if (!existsSync(".env")) {
@@ -49,23 +50,6 @@ const KLIEN_SEEDS: KlienSeed[] = [
   { nama: "PT Klinik Contoh Sehat", npwp: "00.000.000.11-000.011", jenisWp: "badan", bentukUsaha: "PT", industri: "Kesehatan", alamat: "Jl. Contoh No. 12", periodeNama: "2025", tanggalMulai: "2025-01-01", tanggalAkhir: "2025-12-31" },
 ];
 
-const BARIS_SEEDS = [
-  { jenis: "nrc", kode: "aset-lancar", nama: "Aset Lancar", urutan: 10, perlakuan: "aset" },
-  { jenis: "nrc", kode: "aset-tetap", nama: "Aset Tetap", urutan: 20, perlakuan: "aset" },
-  { jenis: "nrc", kode: "hutang-lancar", nama: "Hutang Lancar", urutan: 30, perlakuan: "hutang_modal" },
-  { jenis: "nrc", kode: "modal", nama: "Modal", urutan: 40, perlakuan: "hutang_modal" },
-  { jenis: "lr", kode: "penjualan", nama: "Penjualan", urutan: 10, perlakuan: "pendapatan" },
-  { jenis: "lr", kode: "hpp", nama: "Harga Pokok Penjualan", urutan: 20, perlakuan: "hpp" },
-  { jenis: "lr", kode: "beban-usaha", nama: "Beban Usaha", urutan: 30, perlakuan: "biaya" },
-  { jenis: "lr", kode: "lainnya", nama: "Pendapatan/(Beban) Lain-lain", urutan: 40, perlakuan: "lainnya" },
-  { jenis: "nrc_pajak", kode: "aset", nama: "Aset", urutan: 10, perlakuan: "aset" },
-  { jenis: "nrc_pajak", kode: "hutang", nama: "Hutang", urutan: 20, perlakuan: "hutang_modal" },
-  { jenis: "nrc_pajak", kode: "modal", nama: "Modal", urutan: 30, perlakuan: "hutang_modal" },
-  { jenis: "lr_pajak", kode: "pendapatan", nama: "Pendapatan", urutan: 10, perlakuan: "pendapatan" },
-  { jenis: "lr_pajak", kode: "hpp", nama: "Harga Pokok Penjualan", urutan: 20, perlakuan: "hpp" },
-  { jenis: "lr_pajak", kode: "biaya", nama: "Biaya", urutan: 30, perlakuan: "biaya" },
-] as const;
-
 interface AkunSeed {
   kode: string;
   nama: string;
@@ -80,20 +64,20 @@ interface AkunSeed {
 
 const AKUN_SEEDS: AkunSeed[] = [
   { kode: "1100", nama: "Kas dan Bank", tipe: "grup", saldoNormal: null, indukKode: null, barisNrc: null, barisLr: null, barisNrcPajak: null, barisLrPajak: null },
-  { kode: "1100.01", nama: "Kas Kecil", tipe: "aset", saldoNormal: "debet", indukKode: "1100", barisNrc: "aset-lancar", barisLr: null, barisNrcPajak: "aset", barisLrPajak: null },
-  { kode: "1101.01", nama: "Bank Contoh", tipe: "aset", saldoNormal: "debet", indukKode: "1100", barisNrc: "aset-lancar", barisLr: null, barisNrcPajak: "aset", barisLrPajak: null },
-  { kode: "1200", nama: "Piutang Usaha", tipe: "aset", saldoNormal: "debet", indukKode: null, barisNrc: "aset-lancar", barisLr: null, barisNrcPajak: "aset", barisLrPajak: null },
-  { kode: "1400", nama: "Persediaan", tipe: "aset", saldoNormal: "debet", indukKode: null, barisNrc: "aset-lancar", barisLr: null, barisNrcPajak: "aset", barisLrPajak: null },
-  { kode: "1500", nama: "Aset Tetap", tipe: "aset", saldoNormal: "debet", indukKode: null, barisNrc: "aset-tetap", barisLr: null, barisNrcPajak: "aset", barisLrPajak: null },
-  { kode: "2100", nama: "Hutang Dagang", tipe: "hutang", saldoNormal: "kredit", indukKode: null, barisNrc: "hutang-lancar", barisLr: null, barisNrcPajak: "hutang", barisLrPajak: null },
-  { kode: "2200", nama: "Hutang Pajak", tipe: "hutang", saldoNormal: "kredit", indukKode: null, barisNrc: "hutang-lancar", barisLr: null, barisNrcPajak: "hutang", barisLrPajak: null },
-  { kode: "3000", nama: "Modal", tipe: "modal", saldoNormal: "kredit", indukKode: null, barisNrc: "modal", barisLr: null, barisNrcPajak: "modal", barisLrPajak: null },
-  { kode: "3100", nama: "Laba Ditahan", tipe: "modal", saldoNormal: "kredit", indukKode: null, barisNrc: "modal", barisLr: null, barisNrcPajak: null, barisLrPajak: null },
-  { kode: "4100", nama: "Penjualan", tipe: "pendapatan", saldoNormal: "kredit", indukKode: null, barisNrc: null, barisLr: "penjualan", barisNrcPajak: null, barisLrPajak: "pendapatan" },
-  { kode: "5100", nama: "Harga Pokok Penjualan", tipe: "hpp", saldoNormal: "debet", indukKode: null, barisNrc: null, barisLr: "hpp", barisNrcPajak: null, barisLrPajak: "hpp" },
-  { kode: "6100", nama: "Biaya Administrasi dan Umum", tipe: "biaya", saldoNormal: "debet", indukKode: null, barisNrc: null, barisLr: "beban-usaha", barisNrcPajak: null, barisLrPajak: "biaya" },
-  { kode: "6200", nama: "Biaya Gaji", tipe: "biaya", saldoNormal: "debet", indukKode: null, barisNrc: null, barisLr: "beban-usaha", barisNrcPajak: null, barisLrPajak: null },
-  { kode: "6300", nama: "Biaya Pemasaran", tipe: "biaya", saldoNormal: "debet", indukKode: null, barisNrc: null, barisLr: "beban-usaha", barisNrcPajak: null, barisLrPajak: null },
+  { kode: "1100.01", nama: "Kas Kecil", tipe: "aset", saldoNormal: "debet", indukKode: "1100", barisNrc: "2", barisLr: null, barisNrcPajak: "1", barisLrPajak: null },
+  { kode: "1101.01", nama: "Bank Contoh", tipe: "aset", saldoNormal: "debet", indukKode: "1100", barisNrc: "2", barisLr: null, barisNrcPajak: "1", barisLrPajak: null },
+  { kode: "1200", nama: "Piutang Usaha", tipe: "aset", saldoNormal: "debet", indukKode: null, barisNrc: "3", barisLr: null, barisNrcPajak: "1", barisLrPajak: null },
+  { kode: "1400", nama: "Persediaan", tipe: "aset", saldoNormal: "debet", indukKode: null, barisNrc: "4", barisLr: null, barisNrcPajak: "1", barisLrPajak: null },
+  { kode: "1500", nama: "Aset Tetap", tipe: "aset", saldoNormal: "debet", indukKode: null, barisNrc: "6", barisLr: null, barisNrcPajak: "1", barisLrPajak: null },
+  { kode: "2100", nama: "Hutang Dagang", tipe: "hutang", saldoNormal: "kredit", indukKode: null, barisNrc: "11", barisLr: null, barisNrcPajak: "2", barisLrPajak: null },
+  { kode: "2200", nama: "Hutang Pajak", tipe: "hutang", saldoNormal: "kredit", indukKode: null, barisNrc: "12", barisLr: null, barisNrcPajak: "2", barisLrPajak: null },
+  { kode: "3000", nama: "Modal", tipe: "modal", saldoNormal: "kredit", indukKode: null, barisNrc: "14", barisLr: null, barisNrcPajak: "2", barisLrPajak: null },
+  { kode: "3100", nama: "Laba Ditahan", tipe: "modal", saldoNormal: "kredit", indukKode: null, barisNrc: "14", barisLr: null, barisNrcPajak: "2", barisLrPajak: null },
+  { kode: "4100", nama: "Penjualan", tipe: "pendapatan", saldoNormal: "kredit", indukKode: null, barisNrc: null, barisLr: "1", barisNrcPajak: null, barisLrPajak: "1" },
+  { kode: "5100", nama: "Harga Pokok Penjualan", tipe: "hpp", saldoNormal: "debet", indukKode: null, barisNrc: null, barisLr: "4", barisNrcPajak: null, barisLrPajak: "2" },
+  { kode: "6100", nama: "Biaya Administrasi dan Umum", tipe: "biaya", saldoNormal: "debet", indukKode: null, barisNrc: null, barisLr: "12", barisNrcPajak: null, barisLrPajak: "2" },
+  { kode: "6200", nama: "Biaya Gaji", tipe: "biaya", saldoNormal: "debet", indukKode: null, barisNrc: null, barisLr: "12", barisNrcPajak: null, barisLrPajak: null },
+  { kode: "6300", nama: "Biaya Pemasaran", tipe: "biaya", saldoNormal: "debet", indukKode: null, barisNrc: null, barisLr: "13", barisNrcPajak: null, barisLrPajak: null },
 ];
 
 const TARIF_SEEDS = [
@@ -170,7 +154,7 @@ async function main(): Promise<void> {
       }
 
       const barisIds = new Map<string, string>();
-      for (const barisSeed of BARIS_SEEDS) {
+      for (const barisSeed of TEMPLATE_BARIS_LAPORAN) {
         const key = `${barisSeed.jenis}:${barisSeed.kode}`;
         const [existing] = await db
           .select({ id: barisLaporan.id })
