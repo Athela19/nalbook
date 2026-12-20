@@ -20,6 +20,7 @@ export const MESSAGES = {
   IMPOR_ROW_INVALID_DATE: "Baris {{baris}}: {{kolom}} tidak valid.",
   IMPOR_ROW_INVALID_NUMBER: "Baris {{baris}}: {{kolom}} tidak valid.",
   IMPOR_KOLOM_HILANG: "Kolom wajib tidak ditemukan: {{kolom}}.",
+  EKSPOR_GAGAL: "Ekspor gagal dibuat.",
   COMMON_NETWORK_ERROR: "Gagal terhubung ke server.",
   COMMON_LOGIN_FAILED: "Gagal masuk ke akun.",
   ENV_DATABASE_URL_MISSING: "DATABASE_URL belum diatur di file .env.",

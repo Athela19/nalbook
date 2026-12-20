@@ -19,6 +19,11 @@ terverifikasi**, sesuai konvensi di `AGENTS.md`.
   template → unggah → preview → chunking dinamis → rollback flag
   `batch_impor_id`) aktif di Klien & COA; tabel `batch_impor` + kolom flag
   (migration `0002`). Importer jenis lain & ekspor profil penuh belum.
+- `11-ekspor-modal-progress.md` — **modal ekspor progress selesai**
+  (20 Des 2026): klik Export langsung membuka modal berisi header utama +
+  progress bar; pengambilan chunking dinamis sama seperti impor (probe total
+  → 20/200/2000 per chunk), tanpa retry; CSV kolom tampil terfilter tetap
+  dipertahankan. Ekspor profil Excel penuh (kertas-kerja/lk-final) belum.
 - Dokumentasi awal: `docs/PRD.md`, `docs/TRD.md`, `docs/ERD.md` (diselaraskan
   dari `KERTAS KERJA.xlsx`, `LK - FINAL.xlsx`, `JASA.md` di `docs/refs/`).
 - Modul 02–12 di `docs/plans/` belum dibuat.

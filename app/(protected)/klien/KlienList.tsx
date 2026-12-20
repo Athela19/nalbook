@@ -16,6 +16,7 @@ import {
 } from "react-icons/fi";
 import Button from "@/src/components/ui/Button";
 import ImportModal from "@/src/components/ui/ImportModal";
+import ExportModal from "@/src/components/ui/ExportModal";
 import Modal from "@/src/components/ui/Modal";
 import { IMPORT_DEFINITIONS } from "@/src/lib/impor";
 import DataGrid, {
@@ -132,6 +133,8 @@ function formatTanggal(iso: string): string {
 
 export default function KlienList() {
   const [modalKind, setModalKind] = useState<ModalKind | null>(null);
+  const [exportOpen, setExportOpen] = useState(false);
+  const [exportRequest, setExportRequest] = useState(0);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedNama, setSelectedNama] = useState("");
   const [selectedKlien, setSelectedKlien] = useState<KlienRow | null>(null);
@@ -355,49 +358,34 @@ export default function KlienList() {
     setModalKind("delete");
   }
 
-  async function exportCsv() {
+  async function ambilHalamanEkspor(halaman: number, ukuran: number) {
     const exportKeys = visibleColumns
       .map((c) => c.key)
       .filter((key) => key !== "aksi");
-    const escape = (value: string) => `"${value.replaceAll('"', '""')}"`;
-    const allRows: KlienRow[] = [];
-    for (let p = 1; p <= totalPages; p += 1) {
-      const params = new URLSearchParams({
-        q: debouncedQuery,
-        sort: sort.key,
-        dir: sort.dir,
-        page: String(p),
-        pageSize: "50",
-      });
-      if (jenisFilter.size > 0) {
-        params.set("jenis", [...jenisFilter].join(","));
-      }
-      if (statusFilter.size > 0) {
-        params.set("status", [...statusFilter].join(","));
-      }
-      const response = await fetch(`/api/klien?${params}`);
-      const data = await response.json().catch(() => null);
-      if (!data?.ok) {
-        break;
-      }
-      allRows.push(...data.data.rows);
+    const params = new URLSearchParams({
+      q: debouncedQuery,
+      sort: sort.key,
+      dir: sort.dir,
+      page: String(halaman),
+      pageSize: String(ukuran),
+    });
+    if (jenisFilter.size > 0) {
+      params.set("jenis", [...jenisFilter].join(","));
     }
-    const lines = [
-      visibleColumns
-        .filter((c) => c.key !== "aksi")
-        .map((c) => c.label)
-        .join(","),
-      ...allRows.map((row) =>
-        exportKeys.map((key) => escape(cellValue(row, key))).join(","),
+    if (statusFilter.size > 0) {
+      params.set("status", [...statusFilter].join(","));
+    }
+    const response = await fetch(`/api/klien?${params}`);
+    const data = await response.json().catch(() => null);
+    if (!data?.ok) {
+      throw new Error(data?.message ?? MESSAGES.EKSPOR_GAGAL);
+    }
+    return {
+      total: data.data.total as number,
+      baris: (data.data.rows as KlienRow[]).map((row) =>
+        exportKeys.map((key) => cellValue(row, key)),
       ),
-    ];
-    const blob = new Blob([lines.join("\n")], { type: "text/csv" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "klien.csv";
-    link.click();
-    URL.revokeObjectURL(url);
+    };
   }
 
   async function onCreateSubmit(event: FormEvent<HTMLFormElement>) {
@@ -626,7 +614,13 @@ export default function KlienList() {
             <FiUpload size={16} />
             Import
           </Button>
-          <Button variant="secondary" onClick={exportCsv}>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              setExportRequest((value) => value + 1);
+              setExportOpen(true);
+            }}
+          >
             <FiDownload size={16} />
             Export
           </Button>
@@ -1067,6 +1061,17 @@ export default function KlienList() {
         ) : null}
 
       </Modal>
+
+      <ExportModal
+        open={exportOpen}
+        onClose={() => setExportOpen(false)}
+        namaFile="klien.csv"
+        header={visibleColumns
+          .filter((c) => c.key !== "aksi")
+          .map((c) => c.label)}
+        requestId={exportRequest}
+        ambilHalaman={ambilHalamanEkspor}
+      />
 
       <ImportModal
         open={modalKind === "import"}

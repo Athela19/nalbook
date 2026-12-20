@@ -31,7 +31,10 @@ export async function GET(request: Request) {
   const pageParsed = Number.parseInt(sp.get("page") ?? "1", 10);
   const page = Number.isFinite(pageParsed) && pageParsed >= 1 ? pageParsed : 1;
   const sizeParsed = Number.parseInt(sp.get("pageSize") ?? "10", 10);
-  const pageSize = [10, 25, 50].includes(sizeParsed) ? sizeParsed : 10;
+  const pageSize =
+    Number.isInteger(sizeParsed) && sizeParsed >= 1 && sizeParsed <= 2000
+      ? sizeParsed
+      : 10;
   const jenis = (sp.get("jenis") ?? "")
     .split(",")
     .filter((value) => ["badan", "orang_pribadi"].includes(value));

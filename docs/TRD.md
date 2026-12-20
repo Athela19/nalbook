@@ -233,11 +233,15 @@ Modal impor shared (`src/components/ui/ImportModal.tsx`, modul 11 sebagian):
 alur format data (header bertanda * untuk kolom wajib) + unduh template (ExcelJS) → unggah & parse di client
 (SheetJS) → preview + validasi per baris → proses **chunking dinamis per request** (<100 baris: 20/chunk; 100–1000: 200/chunk; >1000: 2000/chunk), progress bar sesuai baris ter-ACK, tanpa retry.
 Tiap chunk di-insert langsung dalam satu transaksi per chunk dengan flag
-`batch_impor_id` = id baris `batch_impor`; kegagalan (validasi/duplikat/network)
+**`batch_impor_id` = id baris `batch_impor`; kegagalan (validasi/duplikat/network)
 memicu abort otomatis yang menghapus semua baris berflag itu dan menandai batch
 `gagal` (rollback kompensasi — bukan satu transaksi lintas request). Menu
-Impor & Ekspor di sidebar dihapus; impor selalu modal di halaman modulnya,
-ekspor per-menu tetap (CSV langsung) sampai profil ekspor penuh modul 11.
+Impor & Ekspor di sidebar dihapus; impor selalu modal di halaman modulnya.
+Ekspor per-menu memakai modal progress (`ExportModal`): klik Export langsung
+memulai pengambilan **chunking dinamis yang sama** (chunk pertama probe 1 baris
+untuk total, lalu 20/200/2000 per chunk mengikuti total), progress bar sesuai
+baris ter-ACK, tanpa retry; selesai → unduh CSV kolom tampil terfilter (format
+lama dipertahankan) + alert hasil. Profil ekspor Excel penuh tetap modul 11.
 
 Kertas kerja lama (FR-94) memakai jalur sama: buku kas dari sheet BANK/KAS,
 ADJ dari sheet ADJ, aset dari PENYUSUTAN, DPP dari PAJAK.
@@ -351,9 +355,9 @@ dan dilayani lewat Route Handler berotorisasi (bukan URL publik).
   box untuk sort dan input pilihan lain; detail/edit/nonaktifkan/import/export
   klien adalah modal di halaman utama, bukan page terpisah. Toolbar
   pencarian “Cari…”, dropdown Filter checkbox jenis/status (pola sama
-  dengan dropdown Kolom), tombol import/export (export langsung
-  mengunduh CSV terfilter sesuai kolom tampil tanpa modal; import
-  membuka modal informasi modul 11), dropdown Kolom untuk
+  dengan dropdown Kolom), tombol import/export (import membuka modal
+  informasi modul 11; export membuka modal progress chunking dinamis lalu
+  mengunduh CSV terfilter sesuai kolom tampil, tanpa modal wizard), dropdown Kolom untuk
   tampil/sembunyi kolom, dan tombol Tambah primary di ujung kanan. Sel data
   kosong tampil kosong tanpa placeholder strip. Tabel tetap ditampilkan
   saat data kosong. Panel dropdown Filter/Kolom tanpa padding
@@ -379,6 +383,10 @@ dan dilayani lewat Route Handler berotorisasi (bukan URL publik).
   tanpa retry. Batch `diproses` yatim (>30 menit) dibersihkan otomatis saat
   batch import berikutnya dimulai (hapus berflag + status `gagal`/alasan
   `orphan`).
+- Ekspor per-menu berjalan **per chunk dinamis yang sama** (bab 6): klik Export
+  langsung membuka modal berisi header utama + progress bar sesuai baris
+  ter-ACK (tanpa wizard/deskripsi), tanpa retry; endpoint list klien/akun
+  menerima `pageSize` 1–2000 untuk chunk ekspor (UI grid tetap 10/25/50).
 - Tidak ada cache hasil laporan sebelum periode dikunci; setelah dikunci,
   snapshot ekspor disimpan sebagai dokumen arsip.
 
