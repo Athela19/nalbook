@@ -179,23 +179,34 @@ npm run build
   `pendapatan`/`hpp`/`biaya`/`grup`/`ikhtisar`), `saldoNormal`
   (`debet`/`kredit`, wajib untuk non-grup dan boleh kosong khusus
   `grup`), `indukId` UUID opsional, `aktif` boolean opsional.
-- `src/server/akun/service.ts` — daftar akun per klien terurut kode,
-  buat/ubah/hapus akun dengan validasi induk: induk harus milik klien
-  yang sama, bukan akun itu sendiri, dan tidak membentuk siklus.
-  Kode duplikat per klien ditolak unique index `akun(klien_id,kode)`.
+- `src/server/akun/service.ts` — daftar akun terfilter
+  (`listAkunFiltered`: pencarian kode/nama, filter tipe & status,
+  sortir, pagination di server, label induk via join), buat/ubah/hapus
+  akun dengan validasi induk: induk harus milik klien yang sama,
+  bukan akun itu sendiri, dan tidak membentuk siklus. Kode duplikat
+  per klien ditolak unique index `akun(klien_id,kode)`.
 - Route API (selalu verifikasi sesi, pesan dari `messages.ts`):
+  `GET /api/akun` (daftar lintas-klien; parameter
+  `q/klienId/tipe/status/sort/dir/page/pageSize`),
   `GET|POST /api/klien/[id]/akun`,
   `PUT|DELETE /api/klien/[id]/akun/[akunId]`.
 - UI: menu COA terpisah di `/coa` (`app/(protected)/coa/CoaList.tsx`,
-  item sidebar “COA”) dengan dropdown filter klien yang wajib dipilih
-  terlebih dahulu — COA selalu milik satu klien. Komponen grid/form
-  `app/(protected)/klien/AkunSection.tsx` dipakai ulang di halaman
-  tersebut: datagrid akun (Kode, Nama, Tipe, Saldo Normal, Induk,
-  Status) dengan form tambah/edit dan konfirmasi hapus inline;
-  hapus akun beranak membuat akun anak kehilangan induknya
-  (FK `set null` yang sudah ada). Awalnya bagian COA ditaruh di modal
-  Detail Klien, lalu dipindahkan ke menu terpisah atas keputusan
-  pemilik (20 Des 2026) karena modal terlalu sempit untuk daftar COA.
+  item sidebar “COA”) dengan desain mengikuti halaman Klien:
+  toolbar berisi pencarian, lalu dropdown filter klien (opsional —
+  default “Semua klien” menampilkan akun semua klien lintas-klien
+  lewat `GET /api/akun`), filter/import/export/kolom/tambah,
+  datagrid “Data Akun” (Kode, Nama, Klien, Tipe, Saldo Normal, Induk,
+  Status, Aksi) dengan sortir & pagination server-side, modal
+  tambah/edit/hapus di halaman utama. Form tambah akun memilih
+  kliennya sendiri, sedangkan edit/hapus mengikuti klien pemilik
+  akunnya. Pesan error pada UI COA selalu diambil dari
+  `message` respons API (fallback hanya konstanta `messages.ts` bila
+  tidak ada respons, bukan teks buatan komponen). Komponen lama
+  `AkunSection.tsx` dihapus karena digantikan halaman ini. Hapus akun
+  beranak membuat akun anak kehilangan induknya (FK `set null` yang
+  sudah ada). Awalnya bagian COA ditaruh di modal Detail Klien, lalu
+  dipindahkan ke menu terpisah atas keputusan pemilik (20 Des 2026)
+  karena modal terlalu sempit untuk daftar COA.
 - Tidak ada perubahan database/migration: tabel `akun` sudah dibuat
   migration `0001`; pemetaan laporan (`baris_*_id`) belum dikerjakan
   (langkah 6).
@@ -213,6 +224,9 @@ npm run build
   akun anak, induk tak dikenal ditolak, ubah nama berhasil, siklus
   induk ditolak, hapus akun) — lulus; klien uji dihapus kembali
   (cascade), tidak ada data uji tertinggal.
+- Uji runtime daftar terfilter: pencarian “kas”, filter tipe `biaya`,
+  pagination halaman 2, dan label induk (`1100`) benar; data uji
+  dihapus kembali.
 
 ### Penyempurnaan modal Periode (20 Desember 2026)
 
@@ -234,6 +248,48 @@ npm run build
   (`periodeDraft`) agar tanggal terpilih langsung terikat.
 - Verifikasi: `npm test` 14/14, `npm run lint` hijau, `npm run build`
   hijau.
+
+### Seed data semua tabel non-user (20 Desember 2026)
+
+- Script baru `scripts/seed-data.ts` (perintah `npm run db:seed:data`)
+  mengisi keenam tabel non-user — `klien`, `periode_buku`,
+  `baris_laporan`, `akun`, `tarif_pajak`, `saldo_awal_akun` — mengikuti
+  pola `scripts/seed-admin.ts` dan bersifat idempotent (dicek per
+  kunci uniknya, aman dijalankan ulang). Tabel `users` tidak disentuh;
+  kolom audit diisi pengguna pertama bila ada, selain itu kosong.
+- Isi seed: 12 klien contoh tersamar (`00.000.000.x-000.00x`;
+  9 Badan dan 3 Orang Pribadi, beragam bentuk usaha dan industri),
+  masing-masing dengan satu periode buku (2024/2025/2026), 14 baris
+  laporan (NRC/LR + versi pajak), 15 akun COA contoh termasuk grup
+  1100 dan pemetaan ke baris laporan, serta saldo awal seimbang
+  (total Debet = Kredit = Rp100.000.000) untuk empat akun; ditambah
+  4 tarif pajak global contoh dari file (PPh 21 tetap 6%, tenaga
+  ahli 2,5%, PPh 23 2%, final 0,5%, berlaku mulai 2025).
+- Script sudah dijalankan ke database pengembangan dan diverifikasi
+  idempotent: total 12 klien, 12 periode, 168 baris laporan, 180
+  akun, 4 tarif, 48 baris saldo awal, dan saldo awal semua periode
+  seimbang.
+
+### Perubahan hapus klien menjadi nonaktifkan (20 Desember 2026)
+
+- Aksi pada daftar klien kini hanya **Periode, Edit, dan
+  Nonaktifkan/Aktifkan** (label menyesuaikan status aktif klien).
+  Konfirmasi memakai modal dengan tombol Nonaktifkan/Aktifkan yang
+  memanggil `PUT /api/klien/[id]` dengan `aktif` yang dibalik;
+  datanya tetap tersimpan. `klienSchema` kini menerima `aktif`
+  opsional, dan update tanpa `aktif` tidak mengubah status.
+  Akun milik klien nonaktif **tidak ditampilkan** di COA (daftar
+  semua klien maupun per-klien memfilter `klien.aktif = true`),
+  **tidak bisa dipilih** pada dropdown klien di COA, dan
+  **perubahannya diblokir** API (`POST/PUT/DELETE` akun membalas
+  `KLIEN_NONAKTIF` dari `src/lib/messages.ts`).
+- Dropdown pada COA (toolbar dan form) kini mendukung type-ahead:
+  mengetik langsung pada tombol dropdown memilih opsi yang cocok
+  secara otomatis (atau menyorotnya bila popup terbuka), tanpa
+  kotak input cari tambahan, dan popup dropdown
+  dirender via portal berposisi fixed agar tidak terpotong modal —
+  terutama pilihan Induk saat edit akun.
+- Kolom Induk pada grid COA hanya menampilkan kode induknya.
 
 ## Sisa / tindak lanjut
 

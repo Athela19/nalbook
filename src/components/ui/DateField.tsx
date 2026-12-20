@@ -178,7 +178,7 @@ export function DateField({
                   width: POPUP_WIDTH,
                   zIndex: 60,
                 }}
-                className="border border-zinc-200 bg-inverse p-3 shadow-lg"
+                className="overflow-hidden rounded-md border border-zinc-200 bg-inverse p-3 shadow-lg"
               >
                 <div className="flex items-center justify-between">
                   <button

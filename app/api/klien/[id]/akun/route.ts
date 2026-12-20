@@ -1,6 +1,10 @@
 import { getCurrentUser } from "@/src/server/auth/session";
 import { apiError, apiOk } from "@/src/server/api/response";
-import { createAkun, listAkunByKlien } from "@/src/server/akun/service";
+import {
+  createAkun,
+  listAkunFiltered,
+  type AkunSortKey,
+} from "@/src/server/akun/service";
 import { akunSchema } from "@/src/server/akun/validation";
 import { getKlienById } from "@/src/server/klien/service";
 
@@ -19,8 +23,59 @@ export async function GET(
     return apiError("KLIEN_NOT_FOUND", 404);
   }
 
-  const rows = await listAkunByKlien(klien.id);
-  return apiOk({ rows });
+  const sp = new URL(_request.url).searchParams;
+  const SORT_KEYS: AkunSortKey[] = [
+    "kode",
+    "nama",
+    "klien",
+    "tipe",
+    "saldoNormal",
+    "status",
+  ];
+  const sortRaw = sp.get("sort") ?? "kode";
+  const sortKey = (SORT_KEYS.includes(sortRaw as AkunSortKey)
+    ? sortRaw
+    : "kode") as AkunSortKey;
+  const dir = sp.get("dir") === "desc" ? "desc" : "asc";
+  const pageParsed = Number.parseInt(sp.get("page") ?? "1", 10);
+  const page = Number.isFinite(pageParsed) && pageParsed >= 1 ? pageParsed : 1;
+  const sizeParsed = Number.parseInt(sp.get("pageSize") ?? "10", 10);
+  const pageSize = [10, 25, 50].includes(sizeParsed) ? sizeParsed : 10;
+  const tipe = (sp.get("tipe") ?? "")
+    .split(",")
+    .filter((value) =>
+      [
+        "aset",
+        "hutang",
+        "modal",
+        "pendapatan",
+        "hpp",
+        "biaya",
+        "grup",
+        "ikhtisar",
+      ].includes(value),
+    );
+  const status = (sp.get("status") ?? "")
+    .split(",")
+    .filter((value) => ["aktif", "nonaktif"].includes(value));
+
+  const result = await listAkunFiltered(klien.id, {
+    q: sp.get("q") ?? "",
+    tipe,
+    status,
+    sortKey,
+    dir,
+    page,
+    pageSize,
+  });
+
+  return apiOk({
+    rows: result.rows,
+    total: result.total,
+    page: result.page,
+    pageSize,
+    totalPages: result.totalPages,
+  });
 }
 
 export async function POST(
@@ -36,6 +91,9 @@ export async function POST(
   const klien = await getKlienById(id);
   if (!klien) {
     return apiError("KLIEN_NOT_FOUND", 404);
+  }
+  if (!klien.aktif) {
+    return apiError("KLIEN_NONAKTIF", 400);
   }
 
   let body: unknown;

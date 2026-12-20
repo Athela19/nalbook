@@ -333,7 +333,7 @@ dan dilayani lewat Route Handler berotorisasi (bukan URL publik).
   per halaman, tombol halaman pertama/sebelumnya/berikutnya/terakhir,
   muat ulang, serta teks jumlah data). Semua modal memakai gaya panel
   dropdown filter (kotak, border, shadow, padding atas) dengan select
-  box untuk sort dan input pilihan lain; detail/edit/hapus/import/export
+  box untuk sort dan input pilihan lain; detail/edit/nonaktifkan/import/export
   klien adalah modal di halaman utama, bukan page terpisah. Toolbar
   pencarian “Cari…”, dropdown Filter checkbox jenis/status (pola sama
   dengan dropdown Kolom), tombol import/export (export langsung

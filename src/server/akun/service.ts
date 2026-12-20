@@ -1,23 +1,143 @@
-import { and, asc, eq } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { db } from "../db/client";
-import { akun } from "../db/schema";
-
-type Akun = typeof akun.$inferSelect;
+import { akun, klien as klienTable } from "../db/schema";
 import { isUuid } from "../klien/service";
 import type { akunSchema } from "./validation";
 import type { z } from "zod";
 
+type Akun = typeof akun.$inferSelect;
+
 export type AkunInput = z.infer<typeof akunSchema>;
 
-export async function listAkunByKlien(klienId: string): Promise<Akun[]> {
-  if (!isUuid(klienId)) {
-    return [];
+export interface AkunListRow extends Akun {
+  klienNama: string | null;
+  indukKode: string | null;
+  indukNama: string | null;
+}
+
+export type AkunSortKey =
+  | "kode"
+  | "nama"
+  | "klien"
+  | "tipe"
+  | "saldoNormal"
+  | "status";
+
+export interface ListAkunParams {
+  q: string;
+  tipe: string[];
+  status: string[];
+  sortKey: AkunSortKey;
+  dir: "asc" | "desc";
+  page: number;
+  pageSize: number;
+}
+
+export interface ListAkunResult {
+  rows: AkunListRow[];
+  total: number;
+  page: number;
+  totalPages: number;
+}
+
+const sortColumns = {
+  kode: akun.kode,
+  nama: akun.nama,
+  klien: klienTable.nama,
+  tipe: akun.tipe,
+  saldoNormal: akun.saldoNormal,
+  status: akun.aktif,
+} as const;
+
+export async function listAkunFiltered(
+  klienId: string | null,
+  params: ListAkunParams,
+): Promise<ListAkunResult> {
+  const empty: ListAkunResult = { rows: [], total: 0, page: 1, totalPages: 1 };
+  if (klienId !== null && !isUuid(klienId)) {
+    return empty;
   }
-  return db
-    .select()
+
+  const conditions: SQL[] = [
+    eq(klienTable.aktif, true),
+    ...(klienId ? [eq(akun.klienId, klienId)] : []),
+  ];
+
+  if (params.q) {
+    const pattern = `%${params.q
+      .replaceAll("\\", "\\\\")
+      .replaceAll("%", "\\%")
+      .replaceAll("_", "\\_")}%`;
+    const searchCondition = or(
+      ilike(akun.kode, pattern),
+      ilike(akun.nama, pattern),
+    );
+    if (searchCondition) {
+      conditions.push(searchCondition);
+    }
+  }
+
+  if (params.tipe.length > 0) {
+    conditions.push(inArray(akun.tipe, params.tipe));
+  }
+
+  if (params.status.length === 1) {
+    conditions.push(eq(akun.aktif, params.status[0] === "aktif"));
+  }
+
+  const where = and(...conditions);
+  const [countRow] = await db
+    .select({ value: sql<number>`count(*)::int` })
     .from(akun)
-    .where(eq(akun.klienId, klienId))
-    .orderBy(asc(akun.kode));
+    .leftJoin(klienTable, eq(akun.klienId, klienTable.id))
+    .where(where);
+  const total = countRow.value;
+  const totalPages = Math.max(1, Math.ceil(total / params.pageSize));
+  const page = Math.min(Math.max(1, params.page), totalPages);
+  const column = sortColumns[params.sortKey];
+  const indukAkun = alias(akun, "indukAkun");
+  const rows = await db
+    .select({
+      id: akun.id,
+      klienId: akun.klienId,
+      kode: akun.kode,
+      nama: akun.nama,
+      tipe: akun.tipe,
+      saldoNormal: akun.saldoNormal,
+      indukId: akun.indukId,
+      aktif: akun.aktif,
+      barisNrcId: akun.barisNrcId,
+      barisLrId: akun.barisLrId,
+      barisNrcPajakId: akun.barisNrcPajakId,
+      barisLrPajakId: akun.barisLrPajakId,
+      createdBy: akun.createdBy,
+      updatedBy: akun.updatedBy,
+      createdAt: akun.createdAt,
+      updatedAt: akun.updatedAt,
+      klienNama: klienTable.nama,
+      indukKode: indukAkun.kode,
+      indukNama: indukAkun.nama,
+    })
+    .from(akun)
+    .leftJoin(klienTable, eq(akun.klienId, klienTable.id))
+    .leftJoin(indukAkun, eq(akun.indukId, indukAkun.id))
+    .where(where)
+    .orderBy(params.dir === "asc" ? asc(column) : desc(column))
+    .limit(params.pageSize)
+    .offset((page - 1) * params.pageSize);
+
+  return { rows, total, page, totalPages };
 }
 
 export async function getAkunById(

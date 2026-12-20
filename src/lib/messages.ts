@@ -4,6 +4,7 @@ export const MESSAGES = {
   VALIDATION_INVALID_DATA: "Data yang dimasukkan tidak valid.",
   KLIEN_INVALID_DATA: "Data klien tidak valid.",
   KLIEN_NOT_FOUND: "Klien tidak ditemukan.",
+  KLIEN_NONAKTIF: "Klien tidak aktif.",
   PERIODE_INVALID_DATA: "Data periode tidak valid.",
   AKUN_INVALID_DATA: "Data akun tidak valid.",
   AKUN_NOT_FOUND: "Akun tidak ditemukan.",

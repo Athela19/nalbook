@@ -15,6 +15,7 @@ export const klienSchema = z.object({
   bentukUsaha: optionalText(80),
   industri: optionalText(80),
   alamat: optionalText(500),
+  aktif: z.boolean().optional(),
 });
 
 export const periodeSchema = z

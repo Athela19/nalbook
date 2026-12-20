@@ -132,6 +132,7 @@ export default function KlienList() {
   const [modalKind, setModalKind] = useState<ModalKind | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedNama, setSelectedNama] = useState("");
+  const [selectedKlien, setSelectedKlien] = useState<KlienRow | null>(null);
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [jenisFilter, setJenisFilter] = useState<Set<string>>(new Set());
@@ -344,9 +345,10 @@ export default function KlienList() {
     setModalKind("edit");
   }
 
-  function openDelete(row: KlienRow) {
+  function openStatus(row: KlienRow) {
     setSelectedId(row.id);
     setSelectedNama(row.nama);
+    setSelectedKlien(row);
     setDeleteError(null);
     setModalKind("delete");
   }
@@ -460,19 +462,29 @@ export default function KlienList() {
     }
   }
 
-  async function onConfirmDelete() {
-    if (!selectedId) {
+  async function onConfirmStatus() {
+    if (!selectedId || !selectedKlien) {
       return;
     }
     setDeleteError(null);
     setDeleting(true);
     try {
       const response = await fetch(`/api/klien/${selectedId}`, {
-        method: "DELETE",
+        method: "PUT",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          nama: selectedKlien.nama,
+          npwp: selectedKlien.npwp ?? "",
+          jenisWp: selectedKlien.jenisWp,
+          bentukUsaha: selectedKlien.bentukUsaha ?? "",
+          industri: selectedKlien.industri ?? "",
+          alamat: selectedKlien.alamat ?? "",
+          aktif: !selectedKlien.aktif,
+        }),
       });
       const data = await response.json().catch(() => null);
       if (!response.ok || !data?.ok) {
-        setDeleteError(data?.message ?? MESSAGES.KLIEN_NOT_FOUND);
+        setDeleteError(data?.message ?? MESSAGES.KLIEN_INVALID_DATA);
         setDeleting(false);
         return;
       }
@@ -766,7 +778,10 @@ export default function KlienList() {
                           onClick: () => openPeriode(row),
                         },
                         { label: "Edit", onClick: () => openEdit(row) },
-                        { label: "Hapus", onClick: () => openDelete(row) },
+                        {
+                          label: row.aktif ? "Nonaktifkan" : "Aktifkan",
+                          onClick: () => openStatus(row),
+                        },
                       ]}
                     />
                   ) : (
@@ -785,9 +800,13 @@ export default function KlienList() {
         title={
           modalKind === "detail"
             ? `Periode ${selectedNama}`
-            : modalKind
-              ? MODAL_TITLES[modalKind]
-              : ""
+            : modalKind === "delete"
+              ? selectedKlien?.aktif
+                ? "Nonaktifkan Klien"
+                : "Aktifkan Klien"
+              : modalKind
+                ? MODAL_TITLES[modalKind]
+                : ""
         }
       >
         {modalKind === "create" ? (
@@ -1019,9 +1038,11 @@ export default function KlienList() {
         {modalKind === "delete" ? (
           <div className="flex flex-col gap-4">
             <p className="text-sm text-zinc-600">
-              Hapus klien{" "}
+              {selectedKlien?.aktif ? "Nonaktifkan" : "Aktifkan"} klien{" "}
               <span className="font-medium text-zinc-900">{selectedNama}</span>?
-              Periode dan data terkait akan ikut terhapus.
+              {selectedKlien?.aktif
+                ? " Datanya tetap tersimpan dan hanya berubah statusnya."
+                : " Klien akan berstatus aktif kembali."}
             </p>
             {deleteError ? <FormMessage text={deleteError} /> : null}
             <div className="flex justify-end gap-2">
@@ -1035,9 +1056,9 @@ export default function KlienList() {
               <Button
                 type="button"
                 loading={deleting}
-                onClick={onConfirmDelete}
+                onClick={onConfirmStatus}
               >
-                Hapus
+                {selectedKlien?.aktif ? "Nonaktifkan" : "Aktifkan"}
               </Button>
             </div>
           </div>

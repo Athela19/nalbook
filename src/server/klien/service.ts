@@ -39,9 +39,14 @@ export async function updateKlien(
   input: z.infer<typeof klienSchema>,
   userId: string,
 ): Promise<void> {
+  const { aktif, ...rest } = input;
   await db
     .update(klien)
-    .set({ ...input, updatedBy: userId })
+    .set({
+      ...rest,
+      ...(aktif !== undefined ? { aktif } : {}),
+      updatedBy: userId,
+    })
     .where(eq(klien.id, id));
 }
 

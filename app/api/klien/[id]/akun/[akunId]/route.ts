@@ -21,6 +21,9 @@ export async function PUT(request: Request, { params }: Params) {
   if (!klien) {
     return apiError("KLIEN_NOT_FOUND", 404);
   }
+  if (!klien.aktif) {
+    return apiError("KLIEN_NONAKTIF", 400);
+  }
   const existing = await getAkunById(klien.id, akunId);
   if (!existing) {
     return apiError("AKUN_NOT_FOUND", 404);
@@ -64,6 +67,9 @@ export async function DELETE(_request: Request, { params }: Params) {
   const klien = await getKlienById(id);
   if (!klien) {
     return apiError("KLIEN_NOT_FOUND", 404);
+  }
+  if (!klien.aktif) {
+    return apiError("KLIEN_NONAKTIF", 400);
   }
   const existing = await getAkunById(klien.id, akunId);
   if (!existing) {
