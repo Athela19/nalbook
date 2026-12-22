@@ -29,12 +29,8 @@ import { TextField } from "@/src/components/ui/TextField";
 import Form from "@/src/components/ui/Form";
 import FormMessage from "@/src/components/ui/FormMessage";
 import { MESSAGES } from "@/src/lib/messages";
+import { ambilOpsiKlien, type OpsiKlien } from "@/src/lib/opsi-klien";
 import { SelectDropdown } from "@/src/components/ui/SelectDropdown";
-
-interface KlienOption {
-  id: string;
-  nama: string;
-}
 
 interface AkunRow {
   id: string;
@@ -164,7 +160,7 @@ function cellValue(row: AkunRow, key: ColKey): string {
 }
 
 export default function CoaList() {
-  const [klienOptions, setKlienOptions] = useState<KlienOption[]>([]);
+  const [klienOptions, setKlienOptions] = useState<OpsiKlien[]>([]);
   const [klienId, setKlienId] = useState("");
   const [indukOptions, setIndukOptions] = useState<
     { id: string; kode: string; nama: string }[]
@@ -206,46 +202,17 @@ export default function CoaList() {
 
   useEffect(() => {
     const controller = new AbortController();
-    async function loadKlien() {
-      try {
-        const options: KlienOption[] = [];
-        let nextPage = 1;
-        let pages = 1;
-        while (nextPage <= pages) {
-          const params = new URLSearchParams({
-            sort: "nama",
-            dir: "asc",
-            page: String(nextPage),
-            pageSize: "50",
-          });
-          const response = await fetch(`/api/klien?${params}`, {
-            signal: controller.signal,
-          });
-          const data = await response.json().catch(() => null);
-          if (!data?.ok) {
-            break;
-          }
-          options.push(
-            ...data.data.rows
-              .filter((row: KlienOption & { aktif: boolean }) => row.aktif)
-              .map((row: KlienOption) => ({
-                id: row.id,
-                nama: row.nama,
-              })),
-          );
-          pages = data.data.totalPages;
-          nextPage += 1;
-        }
+    ambilOpsiKlien(controller.signal)
+      .then((options) => {
         if (!controller.signal.aborted) {
           setKlienOptions(options);
         }
-      } catch {
+      })
+      .catch(() => {
         if (!controller.signal.aborted) {
           setKlienOptions([]);
         }
-      }
-    }
-    void loadKlien();
+      });
     return () => controller.abort();
   }, []);
 

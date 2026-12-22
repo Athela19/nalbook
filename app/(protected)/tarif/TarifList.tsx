@@ -31,11 +31,7 @@ import DataGrid, {
 } from "@/src/components/ui/DataGrid";
 import { IMPORT_DEFINITIONS } from "@/src/lib/impor";
 import { MESSAGES } from "@/src/lib/messages";
-
-interface KlienOption {
-  id: string;
-  nama: string;
-}
+import { ambilOpsiKlien, type OpsiKlien } from "@/src/lib/opsi-klien";
 
 interface TarifRow {
   id: string;
@@ -142,7 +138,7 @@ const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default function TarifList() {
-  const [klienOptions, setKlienOptions] = useState<KlienOption[]>([]);
+  const [klienOptions, setKlienOptions] = useState<OpsiKlien[]>([]);
   const [klienFilter, setKlienFilter] = useState("");
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
@@ -176,43 +172,17 @@ export default function TarifList() {
 
   useEffect(() => {
     const controller = new AbortController();
-    async function loadKlien() {
-      try {
-        const options: KlienOption[] = [];
-        let nextPage = 1;
-        let pages = 1;
-        while (nextPage <= pages) {
-          const params = new URLSearchParams({
-            sort: "nama",
-            dir: "asc",
-            page: String(nextPage),
-            pageSize: "50",
-          });
-          const response = await fetch(`/api/klien?${params}`, {
-            signal: controller.signal,
-          });
-          const data = await response.json().catch(() => null);
-          if (!data?.ok) {
-            break;
-          }
-          options.push(
-            ...data.data.rows
-              .filter((row: KlienOption & { aktif: boolean }) => row.aktif)
-              .map((row: KlienOption) => ({ id: row.id, nama: row.nama })),
-          );
-          pages = data.data.totalPages;
-          nextPage += 1;
-        }
+    ambilOpsiKlien(controller.signal)
+      .then((options) => {
         if (!controller.signal.aborted) {
           setKlienOptions(options);
         }
-      } catch {
+      })
+      .catch(() => {
         if (!controller.signal.aborted) {
           setKlienOptions([]);
         }
-      }
-    }
-    void loadKlien();
+      });
     return () => controller.abort();
   }, []);
 

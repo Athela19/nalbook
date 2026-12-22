@@ -149,6 +149,15 @@ Mengikuti `listAkunFiltered` (`src/server/akun/service.ts`) dan
 Klien (`/klien`) memakai pola toolbar/grid/footer yang sama dengan
 penyesuaian kolomnya sendiri.
 
+Baris Laporan (`/baris-laporan`, 22 Des 2026) memakai standar yang sama
+(search, "Semua klien", Filter Jenis, Export, Kolom, Tambah, pagination)
+dengan pengecualian: **tanpa tombol Import** karena belum ada definisi
+impor untuk baris laporan (salin template dilakukan dari form COA).
+
+Pemuatan opsi klien untuk filter di semua halaman memakai satu helper
+`ambilOpsiKlien()` (`src/lib/opsi-klien.ts`) — jangan duplikasi loop
+paginasi `GET /api/klien` di komponen.
+
 ## 8. Checklist halaman daftar baru
 
 1. `page.tsx` server + `<X>List.tsx` client; judul sesuai entitas.

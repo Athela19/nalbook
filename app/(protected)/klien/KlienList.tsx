@@ -90,6 +90,8 @@ type ModalKind =
   | "create"
   | "detail"
   | "periode-create"
+  | "periode-edit"
+  | "periode-delete"
   | "saldo-awal"
   | "edit"
   | "delete"
@@ -99,6 +101,8 @@ const MODAL_TITLES: Record<ModalKind, string> = {
   create: "Tambah klien",
   detail: "Periode",
   "periode-create": "Tambah periode",
+  "periode-edit": "Edit Periode",
+  "periode-delete": "Hapus Periode",
   "saldo-awal": "Saldo awal",
   edit: "Edit Klien",
   delete: "Hapus Klien",
@@ -191,6 +195,14 @@ export default function KlienList() {
     tanggalMulai: "",
     tanggalAkhir: "",
   });
+  const [selectedPeriodeId, setSelectedPeriodeId] = useState<string | null>(
+    null,
+  );
+  const [selectedPeriodeLabel, setSelectedPeriodeLabel] = useState("");
+  const [periodeDeleteError, setPeriodeDeleteError] = useState<string | null>(
+    null,
+  );
+  const [periodeDeleting, setPeriodeDeleting] = useState(false);
   const [saldoPeriode, setSaldoPeriode] = useState<PeriodeRow | null>(null);
   const [saldoBaris, setSaldoBaris] = useState<SaldoAwalRow[]>([]);
   const [saldoError, setSaldoError] = useState<string | null>(null);
@@ -551,6 +563,147 @@ export default function KlienList() {
     } catch {
       setPeriodeError(MESSAGES.COMMON_NETWORK_ERROR);
       setPeriodeSubmitting(false);
+    }
+  }
+
+  function openPeriodeEdit(row: PeriodeRow) {
+    setSelectedPeriodeId(row.id);
+    setPeriodeDraft({
+      nama: row.nama,
+      tanggalMulai: row.tanggalMulai,
+      tanggalAkhir: row.tanggalAkhir,
+    });
+    setPeriodeError(null);
+    setModalKind("periode-edit");
+  }
+
+  function openPeriodeDelete(row: PeriodeRow) {
+    setSelectedPeriodeId(row.id);
+    setSelectedPeriodeLabel(row.nama);
+    setPeriodeDeleteError(null);
+    setModalKind("periode-delete");
+  }
+
+  async function onSubmitPeriodeEdit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedId || !selectedPeriodeId) {
+      return;
+    }
+    setPeriodeError(null);
+    if (
+      !periodeDraft.nama.trim() ||
+      !periodeDraft.tanggalMulai ||
+      !periodeDraft.tanggalAkhir
+    ) {
+      setPeriodeError(MESSAGES.PERIODE_INVALID_DATA);
+      return;
+    }
+    setPeriodeSubmitting(true);
+    try {
+      const response = await fetch(
+        `/api/klien/${selectedId}/periode/${selectedPeriodeId}`,
+        {
+          method: "PUT",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify(periodeDraft),
+        },
+      );
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data?.ok) {
+        setPeriodeError(data?.message ?? MESSAGES.PERIODE_INVALID_DATA);
+        setPeriodeSubmitting(false);
+        return;
+      }
+      setPeriodeSubmitting(false);
+      setDetailRefresh((key) => key + 1);
+      setModalKind("detail");
+    } catch {
+      setPeriodeError(MESSAGES.COMMON_NETWORK_ERROR);
+      setPeriodeSubmitting(false);
+    }
+  }
+
+  function renderPeriodeForm(edit: boolean) {
+    return (
+      <Form onSubmit={edit ? onSubmitPeriodeEdit : onSubmitPeriode}>
+        <TextField
+          label="Nama periode"
+          name="nama"
+          required
+          maxLength={120}
+          placeholder="2026"
+          value={periodeDraft.nama}
+          onChange={(event) =>
+            setPeriodeDraft((prev) => ({
+              ...prev,
+              nama: event.target.value,
+            }))
+          }
+        />
+        <DateField
+          label="Tanggal mulai"
+          name="tanggalMulai"
+          required
+          value={periodeDraft.tanggalMulai}
+          onChange={(event) =>
+            setPeriodeDraft((prev) => ({
+              ...prev,
+              tanggalMulai: event.target.value,
+            }))
+          }
+        />
+        <DateField
+          label="Tanggal akhir"
+          name="tanggalAkhir"
+          required
+          value={periodeDraft.tanggalAkhir}
+          onChange={(event) =>
+            setPeriodeDraft((prev) => ({
+              ...prev,
+              tanggalAkhir: event.target.value,
+            }))
+          }
+        />
+        <div className="flex justify-end gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => setModalKind("detail")}
+          >
+            Batal
+          </Button>
+          <Button type="submit" loading={periodeSubmitting}>
+            {edit ? "Simpan" : "Tambah periode"}
+          </Button>
+        </div>
+        {periodeError ? <FormMessage text={periodeError} /> : null}
+      </Form>
+    );
+  }
+
+  async function onConfirmPeriodeDelete() {
+    if (!selectedId || !selectedPeriodeId) {
+      return;
+    }
+    setPeriodeDeleteError(null);
+    setPeriodeDeleting(true);
+    try {
+      const response = await fetch(
+        `/api/klien/${selectedId}/periode/${selectedPeriodeId}`,
+        { method: "DELETE" },
+      );
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data?.ok) {
+        setPeriodeDeleteError(data?.message ?? MESSAGES.PERIODE_NOT_FOUND);
+        setPeriodeDeleting(false);
+        return;
+      }
+      setPeriodeDeleting(false);
+      setDetailRefresh((key) => key + 1);
+      setModalKind("detail");
+    } catch {
+      setPeriodeDeleteError(MESSAGES.COMMON_NETWORK_ERROR);
+      setPeriodeDeleting(false);
     }
   }
 
@@ -1161,6 +1314,7 @@ export default function KlienList() {
                     { label: "Periode", sortKey: "periode" },
                     { label: "Status", sortKey: "status" },
                     { label: "Saldo awal" },
+                    { label: "Aksi" },
                   ]}
                   sort={periodeSort}
                   onSort={(key) =>
@@ -1198,6 +1352,17 @@ export default function KlienList() {
                         >
                           Saldo awal
                         </Button>
+                      </td>
+                      <td className={gridCellClass}>
+                        <ActionMenu
+                          items={[
+                            { label: "Edit", onClick: () => openPeriodeEdit(row) },
+                            {
+                              label: "Hapus",
+                              onClick: () => openPeriodeDelete(row),
+                            },
+                          ]}
+                        />
                       </td>
                     </tr>
                   ))}
@@ -1332,46 +1497,21 @@ export default function KlienList() {
           </div>
         ) : null}
 
-        {modalKind === "periode-create" ? (
-          <Form onSubmit={onSubmitPeriode}>
-            <TextField
-              label="Nama periode"
-              name="nama"
-              required
-              maxLength={120}
-              placeholder="2026"
-              value={periodeDraft.nama}
-              onChange={(event) =>
-                setPeriodeDraft((prev) => ({
-                  ...prev,
-                  nama: event.target.value,
-                }))
-              }
-            />
-            <DateField
-              label="Tanggal mulai"
-              name="tanggalMulai"
-              required
-              value={periodeDraft.tanggalMulai}
-              onChange={(event) =>
-                setPeriodeDraft((prev) => ({
-                  ...prev,
-                  tanggalMulai: event.target.value,
-                }))
-              }
-            />
-            <DateField
-              label="Tanggal akhir"
-              name="tanggalAkhir"
-              required
-              value={periodeDraft.tanggalAkhir}
-              onChange={(event) =>
-                setPeriodeDraft((prev) => ({
-                  ...prev,
-                  tanggalAkhir: event.target.value,
-                }))
-              }
-            />
+        {modalKind === "periode-create" ? renderPeriodeForm(false) : null}
+        {modalKind === "periode-edit" ? renderPeriodeForm(true) : null}
+
+        {modalKind === "periode-delete" ? (
+          <div className="flex flex-col gap-4">
+            <p className="text-sm text-zinc-600">
+              Hapus periode{" "}
+              <span className="font-medium text-zinc-900">
+                {selectedPeriodeLabel}
+              </span>
+              ? Saldo awal periode ini ikut terhapus.
+            </p>
+            {periodeDeleteError ? (
+              <FormMessage text={periodeDeleteError} />
+            ) : null}
             <div className="flex justify-end gap-2">
               <Button
                 type="button"
@@ -1380,12 +1520,15 @@ export default function KlienList() {
               >
                 Batal
               </Button>
-              <Button type="submit" loading={periodeSubmitting}>
-                Tambah periode
+              <Button
+                type="button"
+                loading={periodeDeleting}
+                onClick={() => void onConfirmPeriodeDelete()}
+              >
+                Hapus
               </Button>
             </div>
-            {periodeError ? <FormMessage text={periodeError} /> : null}
-          </Form>
+          </div>
         ) : null}
 
         {modalKind === "edit" ? (

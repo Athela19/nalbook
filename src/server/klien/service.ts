@@ -91,6 +91,51 @@ export async function createPeriode(
   return row.id;
 }
 
+export async function getPeriodeById(
+  klienId: string,
+  periodeId: string,
+): Promise<PeriodeBuku | null> {
+  if (!isUuid(klienId) || !isUuid(periodeId)) {
+    return null;
+  }
+  const [row] = await db
+    .select()
+    .from(periodeBuku)
+    .where(and(eq(periodeBuku.id, periodeId), eq(periodeBuku.klienId, klienId)))
+    .limit(1);
+  return row ?? null;
+}
+
+export async function updatePeriode(
+  klienId: string,
+  periodeId: string,
+  input: z.infer<typeof periodeSchema>,
+  userId: string,
+): Promise<void> {
+  await db
+    .update(periodeBuku)
+    .set({
+      nama: input.nama,
+      tanggalMulai: input.tanggalMulai,
+      tanggalAkhir: input.tanggalAkhir,
+      updatedBy: userId,
+    })
+    .where(
+      and(eq(periodeBuku.id, periodeId), eq(periodeBuku.klienId, klienId)),
+    );
+}
+
+export async function deletePeriode(
+  klienId: string,
+  periodeId: string,
+): Promise<void> {
+  await db
+    .delete(periodeBuku)
+    .where(
+      and(eq(periodeBuku.id, periodeId), eq(periodeBuku.klienId, klienId)),
+    );
+}
+
 export type KlienSortKey =
   | "nama"
   | "jenisWp"

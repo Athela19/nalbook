@@ -9,6 +9,7 @@ import {
   FiCompass,
   FiEye,
   FiFileText,
+  FiGrid,
   FiHome,
   FiLayers,
   FiList,
@@ -48,6 +49,11 @@ export default function AppSidebar({ user }: { user: SessionUser | null }) {
     { href: "/", label: "Beranda", icon: <FiHome size={18} /> },
     { href: "/klien", label: "Klien", icon: <FiUsers size={18} /> },
     { href: "/coa", label: "COA", icon: <FiList size={18} /> },
+    {
+      href: "/baris-laporan",
+      label: "Baris Laporan",
+      icon: <FiGrid size={18} />,
+    },
     { href: "/tarif", label: "Tarif Pajak", icon: <FiSettings size={18} /> },
     { href: "/buku-kas-bank", label: "Buku Kas & Bank", icon: <FiBook size={18} /> },
     {

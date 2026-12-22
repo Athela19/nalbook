@@ -393,10 +393,37 @@ npm run build
   `/api/tarif/[id]` terdaftar); migration `0003` terpasang dan query
   "Semua klien" menampilkan 4 tarif global seed.
 
+## UI kelola baris laporan + edit/hapus periode — selesai 22 Desember 2026
+
+- Halaman `/baris-laporan` (menu sidebar "Baris Laporan") mengikuti standar
+  `docs/DESIGN.md`: search, filter klien "Semua klien", Filter Jenis,
+  Export, Kolom, Tambah, sort, footer pagination server. **Tanpa Import**
+  (belum ada definisi impor baris laporan; salin template tetap lewat form
+  COA). Tambah/edit memilih induk dari baris sejenis seklien; hapus
+  mengosongkan pemetaan akun (FK `set null`).
+- Endpoint baru: `GET /api/baris-laporan` (`listBarisLaporanFiltered`),
+  `PUT/DELETE /api/klien/[id]/baris-laporan/[barisId]` (update menolak
+  induk yang merupakan keturunannya sendiri); pesan baru
+  `BARIS_LAPORAN_NOT_FOUND`.
+- Periode: edit/hapus tersedia di modal Periode halaman Klien
+  (`PUT/DELETE /api/klien/[id]/periode/[periodeId]`,
+  `getPeriodeById`/`updatePeriode`/`deletePeriode`; hapus periode ikut
+  menghapus saldo awalnya via cascade). Form create/edit periode disatukan
+  (`renderPeriodeForm`).
+- Koreksi catatan lama: Edit Klien dan Nonaktifkan/Aktifkan klien di UI
+  sebenarnya **sudah tersedia** sebelum sesi ini (modal edit + toggle
+  status); "hapus klien" di UI memang disengaja berupa nonaktif, bukan
+  hard-delete.
+- Optimasi: pemuatan opsi klien yang sebelumnya diduplikasi di
+  CoaList/TarifList/BarisList diekstrak ke `ambilOpsiKlien()`
+  (`src/lib/opsi-klien.ts`).
+- Verifikasi: `npm run lint` bersih, `npm run test` 37 lulus,
+  `npm run build` hijau; `listBarisLaporanFiltered` terverifikasi baca DB
+  (468 baris dari 12 klien seed).
+
 ## Sisa / tindak lanjut
 
-- Langkah 5: template garmen (akun + baris laporan) saat klien dibuat.
+- Langkah 5: template garmen (akun + baris laporan) saat klien dibuat —
+  sisa formal modul 01.
 - Pemetaan laporan (FR-04) selesai 20 Des 2026, tarif (FR-08) selesai
   22 Des 2026; impor COA sudah selesai lewat modal impor modul 11.
-- UI kelola baris laporan belum tersedia (endpoint list/buat/template ada).
-- Ubah/hapus klien dan periode belum tersedia (hanya buat dan tampil).
