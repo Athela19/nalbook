@@ -22,6 +22,7 @@ kebenaran produk, teknis, dan data ada di `docs/`**, bukan di sini.
 | `docs/PRD.md` | Apa & mengapa: FR/BR, layanan, alur, rilis | Selalu; diubah bila cakupan/perilaku berubah |
 | `docs/TRD.md` | Bagaimana: arsitektur, perhitungan, impor/ekspor, pengujian | Sebelum menulis kode; diubah bila arsitektur berubah |
 | `docs/ERD.md` | Model data & relasi tabel | Sebelum mengubah skema/data |
+| `docs/DESIGN.md` | Standar UI halaman daftar (toolbar, DataGrid, pagination, modal) | Sebelum membuat/mengubah halaman daftar |
 | `docs/refs/` | File referensi (lihat konvensi di bawah) | Saat butuh bukti/struktur dari sumber asli |
 | `docs/plans/00-roadmap.md` | Indeks & status semua modul | Setiap mulai/selesai modul |
 | `docs/plans/<no>-<slug>.md` | Rencana fitur yang **belum** dibuat | Sebelum fitur dikerjakan |

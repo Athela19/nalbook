@@ -70,7 +70,7 @@ export const batchImpor = pgTable(
   (t) => [
     check(
       "batch_impor_jenis_check",
-      sql`${t.jenisFile} in ('klien', 'akun')`,
+      sql`${t.jenisFile} in ('klien', 'akun', 'tarif')`,
     ),
     check(
       "batch_impor_status_check",
@@ -273,6 +273,9 @@ export const tarifPajak = pgTable(
     berlakuSampai: date("berlaku_sampai"),
     tarifPersen: numeric("tarif_persen", { precision: 7, scale: 4 }).notNull(),
     parameter: jsonb("parameter"),
+    batchImporId: uuid("batch_impor_id").references(() => batchImpor.id, {
+      onDelete: "set null",
+    }),
     createdBy: uuid("created_by").references(() => users.id, {
       onDelete: "set null",
     }),
@@ -296,6 +299,7 @@ export const tarifPajak = pgTable(
       sql`${t.berlakuSampai} is null or ${t.berlakuSampai} >= ${t.berlakuDari}`,
     ),
     index("tarif_pajak_index").on(t.klienId, t.jenis, t.berlakuDari),
+    index("tarif_pajak_batch_impor_idx").on(t.batchImporId),
   ],
 );
 

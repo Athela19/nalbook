@@ -10,7 +10,7 @@ interface ImportColumn {
   pilihan?: string[];
 }
 
-export type ImportJenis = "klien" | "akun";
+export type ImportJenis = "klien" | "akun" | "tarif";
 
 export interface ImportDefinition {
   jenis: ImportJenis;
@@ -97,10 +97,40 @@ export const IMPORT_DEFINITIONS: Record<ImportJenis, ImportDefinition> = {
       { key: "indukKode", label: "Kode Induk", wajib: false, tipe: "kode" },
     ],
   },
+  tarif: {
+    jenis: "tarif",
+    judul: "Import Tarif Pajak",
+    butuhKlien: false,
+    kolom: [
+      {
+        key: "jenis",
+        label: "Jenis",
+        wajib: true,
+        tipe: "teks",
+        pilihan: [
+          "pph21_tetap",
+          "pph21_tidak_tetap",
+          "pph21_tenaga_ahli",
+          "pph22",
+          "pph23",
+          "pph25",
+          "pph26",
+          "pph4_2_final",
+          "final_umkm",
+          "pph_badan",
+          "ptkp",
+          "tarif_progresif_op",
+        ],
+      },
+      { key: "berlakuDari", label: "Berlaku Dari", wajib: true, tipe: "tanggal" },
+      { key: "berlakuSampai", label: "Berlaku Sampai", wajib: false, tipe: "tanggal" },
+      { key: "tarifPersen", label: "Tarif Persen", wajib: true, tipe: "angka" },
+    ],
+  },
 };
 
 export function isImportJenis(value: string): value is ImportJenis {
-  return value === "klien" || value === "akun";
+  return value === "klien" || value === "akun" || value === "tarif";
 }
 
 export function normalizeKode(value: unknown): string {

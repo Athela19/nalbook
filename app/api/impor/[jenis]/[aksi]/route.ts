@@ -55,6 +55,12 @@ export async function POST(
           return apiError("KLIEN_NOT_FOUND", 404);
         }
         klienId = target.id;
+      } else if (jenis === "tarif" && parsed.data.klienId) {
+        const target = await getKlienById(parsed.data.klienId);
+        if (!target) {
+          return apiError("KLIEN_NOT_FOUND", 404);
+        }
+        klienId = target.id;
       }
       const batchId = await startBatch(
         jenis,

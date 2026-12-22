@@ -353,10 +353,50 @@ npm run build
   global, pemetaan terisi (NRC 108, LR 60, NRC-Pajak 108, LR-Pajak 36 dari
   180 akun), `batch_impor` kosong.
 
+## Tarif pajak (FR-08) — selesai 22 Desember 2026
+
+- CRUD penuh tarif di halaman `/tarif` (menu sidebar "Tarif Pajak") dengan
+  **standar UI halaman daftar COA** (`docs/DESIGN.md`): toolbar Search →
+  filter klien (**"Semua klien"** default, lalu Global/klien) → Filter
+  (Jenis) → Import → Export → Kolom → Tambah; `DataGrid` dengan sort dan
+  **footer pagination** server (`page`/`pageSize`/`sort`/`dir`/`q`).
+  Import memakai modal shared modul 11 (definisi `tarif` di
+  `IMPORT_DEFINITIONS`, chunk divalidasi schema + cek overlap, rollback
+  via `batch_impor_id`); konteksnya mengikuti filter klien
+  (terpilih = per klien, lainnya = global — disetujui pemilik).
+- Cakupan: tarif **global** (`klien_id` null) dan **per klien** dalam satu
+  halaman; pilihan cakupan hanya saat buat, tidak diubah saat edit.
+- Keputusan (disetujui pemilik 22 Des 2026): `parameter` adalah **objek JSON
+  bebas opsional** pada tahap ini; bentuk typed per jenis (PTKP per status,
+  lapisan progresif OP, batas omzet final UMKM) ditentukan saat modul
+  pemakainya dikerjakan (06/08) dan dicatat di TRD 5.4. `parameter` **tidak
+  ditampilkan di UI** (tanpa editor JSON) sampai bentuk typed-nya ditentukan
+  — tidak ada perhitungan yang membacanya saat ini; nilai lama dipertahankan
+  apa adanya saat edit. Rentang berlaku yang
+  **tumpang tindih** untuk jenis + cakupan sama **ditolak** (409) agar lookup
+  "tarif berlaku pada masa itu" selalu tunggal.
+- Endpoint: `GET/POST /api/tarif`
+  (`?klienId=<""|global|uuid>&q=&jenis=&sort=&dir=&page=&pageSize=`),
+  `PUT/DELETE /api/tarif/[id]`; pesan baru `TARIF_INVALID_DATA`,
+  `TARIF_NOT_FOUND`, `TARIF_OVERLAP` di `src/lib/messages.ts`.
+- **Perubahan DB (disetujui pemilik 22 Des 2026):** migration `0003` —
+  tambah kolom `tarif_pajak.batch_impor_id` (FK `batch_impor`, on delete
+  set null) + indexnya, dan nilai `'tarif'` pada check
+  `batch_impor_jenis_check`. Aditif/nullable; terverifikasi terpasang
+  (query "Semua klien" menampilkan 4 tarif global seed).
+- File: `src/server/tarif/{validation,service}.ts`,
+  `app/api/tarif/{route,[id]/route}.ts`,
+  `app/(protected)/tarif/{page,TarifList}.tsx`, `tests/tarif.test.ts`.
+- Verifikasi: `npm run test` 37 lulus (schema + fungsi murni
+  `rentangTumpangTindih` + pemetaan definisi impor tarif), `npm run lint`
+  bersih, `npm run build` hijau (route `/tarif`, `/api/tarif`,
+  `/api/tarif/[id]` terdaftar); migration `0003` terpasang dan query
+  "Semua klien" menampilkan 4 tarif global seed.
+
 ## Sisa / tindak lanjut
 
 - Langkah 5: template garmen (akun + baris laporan) saat klien dibuat.
-- Langkah 6: tarif (FR-08); pemetaan laporan (FR-04) selesai 20 Des 2026,
-  impor COA sudah selesai lewat modal impor modul 11.
+- Pemetaan laporan (FR-04) selesai 20 Des 2026, tarif (FR-08) selesai
+  22 Des 2026; impor COA sudah selesai lewat modal impor modul 11.
 - UI kelola baris laporan belum tersedia (endpoint list/buat/template ada).
 - Ubah/hapus klien dan periode belum tersedia (hanya buat dan tampil).

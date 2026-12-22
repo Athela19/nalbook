@@ -15,8 +15,9 @@ terverifikasi**, sesuai konvensi di `AGENTS.md`.
   Langkah 3 selesai 20 Des 2026: CRUD COA manual di menu COA terpisah (`/coa`).
   Saldo awal (FR-06) selesai 20 Des 2026: editor per periode dengan cek
   total D = K. Pemetaan laporan (FR-04) selesai 20 Des 2026: template baris
-  laporan per klien + dropdown pemetaan di form COA. Tarif/template garmen
-  belum dikerjakan.
+  laporan per klien + dropdown pemetaan di form COA. Tarif (FR-08) selesai
+  22 Des 2026: CRUD global + per klien di `/tarif`, parameter JSON bebas,
+  rentang tumpang tindih ditolak. Template garmen belum dikerjakan.
 - `11-impor-modal-shared.md` — **modal impor shared selesai** (20 Des 2026):
   menu Impor & Ekspor sidebar dihapus; `ImportModal` generik (format data + unduh
   template → unggah → preview → chunking dinamis → rollback flag

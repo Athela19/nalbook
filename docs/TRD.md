@@ -95,7 +95,7 @@ Kelompok entitas (nama tabel usulan):
 | --- | --- |
 | Pengguna | `users` (login-only, terimplementasi); `organisasi`/`pengguna_organisasi` ditunda |
 | Klien & periode | `klien`, `periode_buku` (terimplementasi, migrasi `0001`); `engagement`, `checklist_layanan` (menyusul) |
-| Master | `akun`, `baris_laporan`, `tarif_pajak`, `saldo_awal_akun` (tabel dibuat migrasi `0001`; UI/service CRUD COA manual tersedia sejak langkah 3 modul 01, pemetaan/tarif/saldo awal menyusul) |
+| Master | `akun`, `baris_laporan`, `tarif_pajak`, `saldo_awal_akun` (tabel dibuat migrasi `0001`; UI/service CRUD COA, pemetaan laporan, tarif, dan saldo awal tersedia — modul 01, Desember 2026) |
 | Buku kas/bank | `buku_kas_bank`, `transaksi_buku` (tanggal, keterangan, akun_lawan, pihak_nama, masuk, keluar, buku_id, sumber_buku dinyatakan oleh buku) |
 | Penjualan/pembelian | `faktur_penjualan`, `baris_pembelian` (kategori, masa), `biaya_non_mutasi`, `stok_opname` |
 | Jurnal | `jurnal` (nomor, tanggal, kategori ADJ 1–6, sumber), `baris_jurnal` (akun, debet, kredit) |
@@ -173,7 +173,12 @@ stok opname, hutang vs subledger. Bukti disimpan sebagai angka terinput
 
 - `tarif_pajak` bertanggal berlaku: `jenis`, `berlaku_dari`, `berlaku_sampai`,
   `tarif_persen`, `parameter` (objek kecil ter-typed per jenis, mis. batas
-  omzet final UMKM, kelompok aset fiskal, PTKP per status).
+  omzet final UMKM, kelompok aset fiskal, PTKP per status). Keputusan
+  22 Des 2026 (FR-08 tahap awal): `parameter` disimpan sebagai objek JSON
+  bebas opsional; bentuk typed per jenis ditentukan saat modul pemakainya
+  dikerjakan (06/08), bukan sekarang. Rentang berlaku yang tumpang tindih
+  untuk `jenis` + cakupan (`klien_id`/global) yang sama ditolak service,
+  agar lookup tarif berlaku selalu tunggal.
 - `pajak_bulanan` dihitung dari DPP terinput/impor × tarif berlaku pada masa itu.
   Nilai contoh file (tetap 6% dari DPP, tenaga ahli 2,5%, PPh 23 2%, final 0,5%)
   hanya menjadi baris konfigurasi awal, dapat diubah per klien/masa.

@@ -1,10 +1,11 @@
-import { and, eq, lt } from "drizzle-orm";
+import { and, eq, inArray, isNull, lt } from "drizzle-orm";
 import { db } from "../db/client";
-import { akun, batchImpor, klien } from "../db/schema";
+import { akun, batchImpor, klien, tarifPajak } from "../db/schema";
 import type { ImportJenis } from "@/src/lib/impor";
 import { klienSchema } from "../klien/validation";
 import type { z } from "zod";
 import { akunSchema } from "../akun/validation";
+import { rentangTumpangTindih, tarifSchema } from "../tarif/validation";
 import { isUuid } from "../klien/service";
 
 type ChunkResult =
@@ -112,6 +113,86 @@ export async function chunkBatch(
             industri: parsed.industri ?? null,
             alamat: parsed.alamat ?? null,
             aktif: parsed.aktif ?? true,
+            batchImporId: batchId,
+            createdBy: userId,
+            updatedBy: userId,
+          });
+        }
+      });
+      return { ok: true, count: rows.length };
+    }
+
+    if (jenis === "tarif") {
+      const targetKlienId = batch.klienId;
+      const parsedRows: z.infer<typeof tarifSchema>[] = [];
+      for (const row of rows) {
+        const parsed = tarifSchema.safeParse({
+          jenis: row.jenis ?? "",
+          berlakuDari: row.berlakuDari ?? "",
+          berlakuSampai: row.berlakuSampai ? row.berlakuSampai : null,
+          tarifPersen: row.tarifPersen ?? "",
+          parameter: null,
+        });
+        if (!parsed.success) {
+          return { ok: false, kind: "invalid" };
+        }
+        parsedRows.push(parsed.data);
+      }
+      for (let i = 0; i < parsedRows.length; i += 1) {
+        for (let j = i + 1; j < parsedRows.length; j += 1) {
+          const a = parsedRows[i];
+          const b = parsedRows[j];
+          if (
+            a.jenis === b.jenis &&
+            rentangTumpangTindih(
+              a.berlakuDari,
+              a.berlakuSampai,
+              b.berlakuDari,
+              b.berlakuSampai,
+            )
+          ) {
+            return { ok: false, kind: "invalid" };
+          }
+        }
+      }
+      const jenisUnik = [...new Set(parsedRows.map((row) => row.jenis))];
+      if (jenisUnik.length > 0) {
+        const scope = targetKlienId
+          ? eq(tarifPajak.klienId, targetKlienId)
+          : isNull(tarifPajak.klienId);
+        const existing = await db
+          .select({
+            jenis: tarifPajak.jenis,
+            berlakuDari: tarifPajak.berlakuDari,
+            berlakuSampai: tarifPajak.berlakuSampai,
+          })
+          .from(tarifPajak)
+          .where(and(scope, inArray(tarifPajak.jenis, jenisUnik)));
+        for (const parsed of parsedRows) {
+          const tabrakan = existing.some(
+            (row) =>
+              row.jenis === parsed.jenis &&
+              rentangTumpangTindih(
+                parsed.berlakuDari,
+                parsed.berlakuSampai,
+                row.berlakuDari,
+                row.berlakuSampai,
+              ),
+          );
+          if (tabrakan) {
+            return { ok: false, kind: "invalid" };
+          }
+        }
+      }
+      await db.transaction(async (tx) => {
+        for (const parsed of parsedRows) {
+          await tx.insert(tarifPajak).values({
+            klienId: targetKlienId,
+            jenis: parsed.jenis,
+            berlakuDari: parsed.berlakuDari,
+            berlakuSampai: parsed.berlakuSampai,
+            tarifPersen: parsed.tarifPersen,
+            parameter: parsed.parameter,
             batchImporId: batchId,
             createdBy: userId,
             updatedBy: userId,
@@ -237,6 +318,12 @@ export async function abortBatch(
         .where(eq(klien.batchImporId, batchId))
         .returning({ id: klien.id });
       deleted = removed.length;
+    } else if (jenis === "tarif") {
+      const removed = await tx
+        .delete(tarifPajak)
+        .where(eq(tarifPajak.batchImporId, batchId))
+        .returning({ id: tarifPajak.id });
+      deleted = removed.length;
     } else {
       const removed = await tx
         .delete(akun)
@@ -277,6 +364,12 @@ export async function completeBatch(
       .select({ id: klien.id })
       .from(klien)
       .where(eq(klien.batchImporId, batchId));
+    count = rows.length;
+  } else if (jenis === "tarif") {
+    const rows = await db
+      .select({ id: tarifPajak.id })
+      .from(tarifPajak)
+      .where(eq(tarifPajak.batchImporId, batchId));
     count = rows.length;
   } else {
     const rows = await db
