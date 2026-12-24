@@ -1,11 +1,10 @@
 # DESIGN — Standar UI Halaman Daftar (List Page)
 
-Status: **aktif** · Terakhir diperbarui: 22 Desember 2026
-Acuan terapan: halaman COA (`app/(protected)/coa/CoaList.tsx`) dan Tarif Pajak
-(`app/(protected)/tarif/TarifList.tsx`). Dokumen ini adalah standar UI untuk
-semua halaman daftar master (Klien, COA, Tarif, dan halaman daftar berikutnya).
-Keputusan produk tetap di `docs/PRD.md`; dokumen ini hanya menjelaskan pola
-antarmuka visual dan interaksinya.
+Status: **aktif** · Terakhir diperbarui: 22 Desember 2026 (acuan terapan:
+Klien, COA, Tarif, Baris Laporan — bab 7).
+
+Standar UI halaman daftar master. Keputusan produk: PRD; kontrak server:
+TRD bab 8.1. Dokumen ini hanya pola antarmuka dan interaksinya.
 
 ## 1. Prinsip
 
@@ -28,14 +27,10 @@ ulang di tiap menu:
 | Toolbar | Search → filter klien → Filter → Import/Export → Kolom → Tambah | `div` bordered `bg-inverse p-3`, `lg:flex-row lg:items-end` |
 | Tabel | Header sticky, sort, baris, kolom aksi titik tiga | `src/components/ui/DataGrid.tsx` |
 | Footer tabel | Pagination (bawah `DataGrid`) | `footer` prop `DataGrid` |
-| Modal | Tambah / Edit / Hapus / Import / Export | `Modal`, `ImportModal`, `ExportModal` |
+| Modal | Tambah / Edit / Hapus / Import (bila definisi impor ada) / Export | `Modal`, `ImportModal`, `ExportModal` |
 
-Struktur file per halaman daftar (pola COA & Tarif):
-
-- `app/(protected)/<menu>/page.tsx` — Server Component: `requireUser()`,
-  `export const instant = false`, me-render `<XList />` di dalam `<main>`.
-- `app/(protected)/<menu>/<X>List.tsx` — Client Component berisi seluruh
-  state daftar (toolbar, grid, modal).
+Struktur file: `app/(protected)/<menu>/page.tsx` (Server Component) +
+`<X>List.tsx` (Client Component: toolbar, grid, modal).
 
 ## 3. Toolbar standar (urutan tetap)
 
@@ -52,8 +47,8 @@ kelasnya disamakan di semua halaman daftar:
    *bukan* dibatasi satu cakupan), disusul opsi **"Global"** bila entitas
    memiliki baris global (`klien_id` null — hanya tarif), lalu klien aktif
    terurut nama. Perubahan filter mengembalikan ke halaman 1.
-   Semua opsi klien dimuat terpaginasi dari `GET /api/klien`
-   (`sort=nama`, `pageSize=50`, loop sampai halaman terakhir).
+   Opsi dimuat via `ambilOpsiKlien()` (`src/lib/opsi-klien.ts`) — jangan
+   duplikasi loop paginasi `GET /api/klien` per komponen (bab 7).
 3. **Filter** — tombol `secondary` berikon `FiFilter` + badge jumlah filter
    aktif. Isinya panel dropdown checkbox per kelompok filter
    (COA: Tipe + Status; Tarif: Jenis), item terpilih berwarna
@@ -62,9 +57,8 @@ kelasnya disamakan di semua halaman daftar:
    dan divalidasi whitelist di route. Mengubah filter → halaman 1.
 4. **Import** — tombol `secondary` `FiUpload`. Membuka `ImportModal`
    shared (`src/components/ui/ImportModal.tsx`): pilih format + unduh
-   template → unggah → preview → kirim per chunk (20/200/2000 dinamis)
-   → commit; gagal di tengah = rollback otomatis via flag `batch_impor_id`
-   di tabel target (modul 11, `docs/feat/11-impor-modal-shared.md`).
+   template → unggah → preview → kirim per chunk → commit/rollback
+   (mekanisme: TRD bab 6).
    Definisi per jenis ada di `IMPORT_DEFINITIONS` (`src/lib/impor.ts`):
    kolom + label header (wajib ditandai `*`), tipe sel
    (`teks`/`angka`/`tanggal`/`kode`), dan `butuhKlien`
@@ -97,6 +91,9 @@ bebas di halaman daftar.
   ditampilkan `font-medium`; kolom terakhir **Aksi** berisi
   `ActionMenu` (titik tiga): **Edit** dan **Hapus**.
 - Keadaan memuat: wadah grid diberi `opacity-60` saat `loading`.
+- Area tabel fixed setinggi header + 10 baris @44px (baris tidak meregang);
+  tabel tetap tampil saat kosong, sel kosong tanpa placeholder.
+- Warna kustom hanya token di `app/globals.css`; kode hanya memakai kelas token.
 - **Footer pagination** (prop `footer`), urutannya tetap:
   pemilih "Baris per halaman" (10/25/50) → tombol halaman pertama
   (`FiChevronsLeft`) → sebelumnya (`FiChevronLeft`) → teks
@@ -107,20 +104,13 @@ bebas di halaman daftar.
 
 ## 5. Pola data (server)
 
-Mengikuti `listAkunFiltered` (`src/server/akun/service.ts`) dan
-`listTarifFiltered` (`src/server/tarif/service.ts`):
+Kontrak endpoint/service list: TRD bab 8.1. Yang terlihat dari UI:
 
-- Route list: `GET /api/<entitas>` menerima `q`, filter CSV (whitelist),
-  `klienId` (`""` = semua, `"global"`, atau uuid), `sort`, `dir`,
-  `page`, `pageSize` (1–2000, default 10). Respons:
-  `{ rows, total, page, pageSize, totalPages }` (`apiOk`).
-- Service list: satu query `count(*)::int` + satu query halaman dengan
-  `limit`/`offset`; halaman dijepit ke `totalPages`; urutan sekunder selalu
-  deterministik (kolom kunci entitas).
-- Baris daftar menyertakan nama relasi untuk tampilan
-  (mis. `klienNama`; `null` pada tarif ditampilkan **"Global"**).
-- Fetch di klien memakai `AbortController`; kegagalan jaringan menampilkan
-  `MESSAGES.COMMON_NETWORK_ERROR` tanpa teks baru.
+- Parameter: `q`, filter CSV (whitelist), `klienId` (`""`/`"global"`/uuid),
+  `sort`, `dir`, `page`, `pageSize`; respons `{rows,total,page,pageSize,totalPages}`.
+- Baris menyertakan nama relasi untuk tampilan (mis. `klienNama`;
+  tarif `null` → **"Global"**).
+- Fetch memakai `AbortController`; gagal jaringan → `MESSAGES.COMMON_NETWORK_ERROR`.
 
 ## 6. Modal
 
@@ -158,13 +148,12 @@ Pemuatan opsi klien untuk filter di semua halaman memakai satu helper
 `ambilOpsiKlien()` (`src/lib/opsi-klien.ts`) — jangan duplikasi loop
 paginasi `GET /api/klien` di komponen.
 
-## 8. Checklist halaman daftar baru
+COA punya satu tombol tambahan di kelompok Import/Export: **Template
+Garmen** (`FiCopy`, hanya bermakna bila satu klien terpilih) untuk
+menyalin template akun garmen per klien — pengecualian yang disengaja
+dari urutan toolbar standar.
 
-1. `page.tsx` server + `<X>List.tsx` client; judul sesuai entitas.
-2. Toolbar urut: Search → filter klien → Filter → Import → Export → Kolom → Tambah.
-3. `DataGrid` dengan `ALL_COLUMNS` (`sortKey` + `toggleable`), kolom Aksi terakhir.
-4. Footer pagination lengkap (baris/halaman, pertama/sebelumnya/berikutnya/terakhir/muat ulang, teks rentang).
-5. Endpoint list `GET /api/<entitas>` pola akun/tarif + service `listXFiltered`.
-6. Definisi impor di `IMPORT_DEFINITIONS` (bila ada impor) + kolom `batch_impor_id` di tabel target.
-7. Semua pesan dari `src/lib/messages.ts`; tanpa komentar kode.
-8. Verifikasi: `npm run test`, `npm run lint`, `npm run build`; catat di `docs/feat/`.
+## 8. Halaman daftar baru
+
+Ikuti bab 2–6 di atas, daftarkan pengecualinya di bab 7 bila ada, lalu
+verifikasi dan catat per workflow `AGENTS.md`.

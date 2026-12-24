@@ -8,8 +8,7 @@ Tanggal selesai: 20 Desember 2026 · Rencana: `docs/plans/11-impor-ekspor-excel.
   **Export** langsung membuka modal berisi hanya header utama (judul status:
   Mengekspor data / Ekspor berhasil / Ekspor gagal) + progress bar, tanpa
   wizard dan tanpa deskripsi singkat.
-- Pengambilan data per chunk dinamis mengikuti total data (<100 baris:
-  20/chunk; 100–1000: 200/chunk; >1000: 2000/chunk — sama seperti impor):
+- Pengambilan data per chunk dinamis mengikuti total data (tier chunk sama dengan impor (docs/feat/11-impor-modal-shared.md)):
   request pertama probe 1 baris untuk membaca `total`, lalu halaman-halaman
   berikutnya diambil sebesar chunk. Progress = baris ter-ACK / total.
 - Selesai: file CSV kolom tampil terfilter (perilaku ekspor lama dipertahankan)
@@ -31,7 +30,7 @@ Tanggal selesai: 20 Desember 2026 · Rencana: `docs/plans/11-impor-ekspor-excel.
 
 - Tanpa batch/flag DB: ekspor read-only, chunk diambil stateless lewat
   endpoint list yang sudah ada (filter/sort UI diteruskan apa adanya).
-- Progress hanya maju setelah chunk ter-ACK server, sama seperti impor;
+- Progress hanya maju setelah chunk ter-ACK server (tier chunk sama dengan impor (docs/feat/11-impor-modal-shared.md));
   kegagalan chunk tidak di-retry otomatis (pengguna klik Export lagi).
 - Format tetap CSV kolom tampil seperti perilaku sebelumnya; profil ekspor
   Excel penuh (`kertas-kerja`/`lk-final`) tetap pekerjaan lanjutan modul 11.
@@ -57,4 +56,4 @@ Tidak ada.
 
 - Profil ekspor Excel penuh modul 11 (`kertas-kerja` 15 sheet / `lk-final`
   25 sheet) dari menu Laporan.
-- Uji file multi-chunk >1000 baris (chunk 2000) end-to-end di UI.
+- Uji file multi-chunk tier terbesar end-to-end di UI.

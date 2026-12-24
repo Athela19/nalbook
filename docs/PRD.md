@@ -1,7 +1,6 @@
 # PRD — nalbook: Aplikasi Penyusunan Laporan Keuangan & Pajak
 
 Versi 0.2 · 19 Desember 2026 · Status: draf untuk dikonfirmasi pemilik
-Menggantikan versi 0.1 (19 Desember 2026) yang hanya disusun dari `KERTAS KERJA.xlsx`.
 
 ## 1. Ringkasan
 
@@ -12,42 +11,25 @@ Aplikasi ini memindahkan pekerjaan kertas kerja Excel yang selama ini dilakukan 
 — dari `docs/refs/KERTAS KERJA.xlsx` (template) dan `docs/refs/LK - FINAL.xlsx`
 (hasil akhir satu klien) — menjadi sistem yang:
 
-1. **Meminta data sumber satu kali saja** (mutasi kas/bank, buku penjualan, buku
-   pembelian, stok opname, data internal klien), lalu menurunkan seluruh laporan
-   secara otomatis.
-2. **Menghitung kertas kerja end-to-end**: buku kas & bank → neraca lajur (WS) →
-   jurnal penyesuaian (ADJ) → Neraca (NRC) dan Laba Rugi (LR) komersial → koreksi
-   fiskal → NRC/LR versi pajak (fiskal).
-3. **Merekonsiliasi dan meng-equalisasi** data internal klien yang berantakan
-   (WS internal klien, buku jual/beli bulanan, rekap omzet) terhadap hasil susunan
-   aplikasi, lengkap dengan kolom selisih — pola kerja yang menempati sebagian
-   besar sheet di `LK - FINAL.xlsx`.
-4. **Mendukung pengiriman 4 jasa layanan** di `docs/refs/JASA.md`: SPT Tahunan
-   Orang Pribadi, SPT Tahunan PPh Badan, SPT Masa bulanan, dan Tax Planning —
-   dari perhitungan, penyusunan draft, pencatatan ID billing dan pembayaran,
-   pencatatan pelaporan di Coretax, pengarsipan Bukti Penerimaan Elektronik (BPE),
-   sampai laporan hasil pekerjaan.
-5. **Tetap bisa mengekspor hasil ke Excel** dengan susunan sheet yang sama seperti
-   file referensi, karena format itu yang dipakai reviewer dan pihak eksternal.
+Prinsipnya: **meminta data sumber sesedikit mungkin** (impor bila tersedia,
+input manual bila tidak — FR-11, FR-13, FR-42), lalu menurunkan seluruh laporan
+secara otomatis. Rincian alur: bab 7. Layanan: bab 6 & 9.7. Ekspor: FR-95.
 
 ## 2. Sumber referensi (`docs/refs/`)
 
 Seluruh kebutuhan di dokumen ini diturunkan dari tiga file referensi berikut.
-File referensi bersifat **read-only** dan tidak diubah oleh pengembangan aplikasi.
+Konvensi `docs/refs/` (read-only) dan kerahasiaan data klien: `AGENTS.md`.
 
 | File | Isi | Peran untuk aplikasi |
 | --- | --- | --- |
 | `docs/refs/KERTAS KERJA.xlsx` | Template kertas kerja 15 sheet, hampir seluruh sel kosong/0, periode “PER JANUARI S/D DESEMBER ...” | Struktur target: nama sheet, susunan kolom, daftar akun (WS), templat ADJ, struktur NRC/LR/NRC-PAJAK/LR-PAJAK, PENYUSUTAN, PAJAK, NOTES. Acuan format ekspor/impor. |
-| `docs/refs/LK - FINAL.xlsx` | Versi **terisi** klien CV Kalos Activewear (usaha garmen/manufaktur), periode Jan–Des 2025, 25 sheet | Bukti nyata alur kerja: data sumber klien, rekonsiliasi ORI vs susunan ulang, equalisasi pajak, jurnal reclass gaji/upah/prive, PP 55 (PPh final omzet), rekap piutang/hutang. Acuan volume dan kasus uji (golden file). |
+| `docs/refs/LK - FINAL.xlsx` | Versi **terisi** satu klien garmen/manufaktur (tersamar), periode Jan–Des 2025, 25 sheet | Bukti nyata alur kerja: data sumber klien, rekonsiliasi ORI vs susunan ulang, equalisasi pajak, jurnal reclass gaji/upah/prive, PP 55 (PPh final omzet), rekap piutang/hutang. Acuan volume dan kasus uji (golden file). |
 | `docs/refs/JASA.md` | Katalog 4 jasa: SPT Tahunan Orang Pribadi (10 sub-layanan), SPT Tahunan PPh Badan (14), SPT Masa bulanan (15), Tax Planning (12) | Acuan cakupan layanan yang harus didukung aplikasi per klien/tahun pajak. |
 
-Catatan: `LK - FINAL.xlsx` berisi data klien nyata (nama rekening, customer,
-supplier). Data contoh seperti nomor rekening hanya boleh tampil dalam bentuk
-tersamar di dokumen dan UI demo.
 
 ## 3. Masalah yang diselesaikan
 
-### 3.1 Dari template `KERTAS KERJA.xlsx` (temuan versi 0.1, terverifikasi ulang)
+### 3.1 Dari template `KERTAS KERJA.xlsx`
 
 | # | Temuan | Dampak |
 | --- | --- | --- |
@@ -74,7 +56,7 @@ tersamar di dokumen dan UI demo.
 | 16 | Penjualan diakui lewat ADJ dari total omzet PP 55, pembelian & maklun diakui dari Buku Beli — bukan dari transaksi kas. Kas hanya mencatat pembayaran hutang/piutang | Model harus mendukung sumber pengakuan non-kas (buku penjualan/pembelian) di samping buku kas, tanpa double-counting |
 | 17 | Ekspense yang tidak ada di mutasi bank (biaya dinas/event, 636 baris) ditambahkan manual ke KAS BESAR di akhir baris | Perlu entitas “biaya non-mutasi” yang tetap masuk neraca lajur |
 | 18 | KAS BESAR dipakai sebagai tampungan gabungan semua rekening, dengan kolom sumber rekening dan kolom pihak (customer/supplier) yang dipakai rekap piutang | Transaksi kas/bank wajib punya kolom sumber buku dan pihak lawan |
-| 19 | PP 55 menghitung PPh final 0,5% untuk **dua** entitas omzet (Kalos `B14` Rp925.032.184 dan Pak Frans/Hasti Rp570.087.192), dibandingkan terhadap omzet yang sudah dilaporkan; selisih diberi status “belum terlapor” | PPh final per entitas omzet per masa, dengan status terlapor/belum |
+| 19 | PP 55 menghitung PPh final 0,5% untuk **dua** entitas omzet (Rp925.032.184 dan Rp570.087.192), dibandingkan terhadap omzet yang sudah dilaporkan; selisih diberi status “belum terlapor” | PPh final per entitas omzet per masa, dengan status terlapor/belum |
 | 20 | Bahkan di file FINAL, LR-PAJAK masih memuat 19 sel #REF! pada baris-baris kosong |Validasi error harus mencegah laporan terbit dengan error |
 
 ## 4. Tujuan dan non-tujuan
@@ -83,21 +65,15 @@ tersamar di dokumen dan UI demo.
 
 - Menyusun kertas kerja satu periode (transaksi → WS → ADJ → NRC/LR komersial dan
   fiskal) lebih cepat dan dengan lebih sedikit kesalahan.
-- Satu daftar akun (COA) sebagai satu-satunya sumber kebenaran, termasuk pemetaan
-  ke baris NRC, LR, dan versi pajak.
-- Kontrol otomatis: neraca seimbang, jurnal seimbang, ayat silang nol, saldo
-  kas/bank cocok dengan bukti, piutang/hutang cocok dengan subledger, pajak
-  bulanan equal dengan mutasi gaji/biaya.
-- Mendukung seluruh rantai layanan di `JASA.md` untuk banyak klien: perhitungan,
-  draft SPT, checklist ID billing–pembayaran–laporan Coretax–BPE, arsip dokumen,
-  dan laporan Tax Planning.
-- Kompatibilitas Excel lewat impor data sumber lama dan ekspor hasil.
+- Kontrol otomatis atas keseimbangan dan equalisasi (FR-90, BR-11).
+
+Rincian tujuan per kemampuan: bab 9.
 
 ### Non-tujuan (versi awal)
 
-- Bukan pengganti penuh software akuntansi harian (faktur penjualan operasional,
-  stok gudang real-time, penggajian penuh). Aplikasi menerima data dari sistem
-  tersebut lewat impor.
+- Bukan pengganti sistem operasional harian di luar engagement/periode. Buku
+  penjualan/pembelian di aplikasi adalah buku kertas kerja (FR-18/FR-19), bukan
+  faktur operasional real-time; data diterima lewat impor.
 - Tidak melaporkan SPT secara langsung ke DJP dan tidak membuat ID billing yang
   valid di sistem DJP. Aplikasi menghitung nominalnya, mencatat kode billing dari
   Coretax, melacak status pelaporan, dan mengarsipkan BPE. Pelaporan tetap
@@ -108,27 +84,27 @@ tersamar di dokumen dan UI demo.
 
 ## 5. Pengguna
 
+Fase auth saat ini hanya `admin` (FR-AUTH-01); peran per klien menyusul.
+
 | Peran | Kebutuhan utama |
 | --- | --- |
 | Admin konsultan | Multi-klien, pengguna internal, tarif pajak, template COA/layanan |
 | Staf pembukuan | Input/impor mutasi kas & bank, buku penjualan/pembelian, pengodean akun, jurnal penyesuaian |
 | Staf pajak | Pajak bulanan, PP 55/PPh final omzet, equalisasi, koreksi fiskal, perhitungan SPT OP/Badan, draft & checklist pelaporan |
 | Reviewer/supervisor | Telusur angka ke transaksi sumber, selisih equalisasi, catatan temuan (NOTES), kunci periode |
-| Pemilik/direksi klien (baca) | Melihat NRC/LR final dan status SPT — melalui portal klien pada fase lanjut |
+| Pemilik/direksi klien (baca) | Melihat NRC/LR final dan status SPT — portal klien, fase lanjut (Rilis 4) |
 
 ## 6. Layanan jasa yang didukung aplikasi (dari `JASA.md`)
 
-Aplikasi dikelola per **klien** (wajib pajak Badan atau Orang Pribadi) per
-**tahun pajak / engagement**. Setiap engagement memiliki checklist sub-layanan
-dengan status, penanggung jawab, dan arsip dokumen. Rincian per sub-layanan ada
-di `JASA.md` dan diringkas berikut:
+Aplikasi dikelola per klien per tahun pajak/engagement, dengan checklist
+sub-layanan (FR-01, FR-83). Rincian sub-layanan: `JASA.md`.
 
-| Jasa | Sub-layanan kunci (dari JASA.md) | Dukungan aplikasi |
+| Jasa | Sub-layanan kunci (dari JASA.md) | FR |
 | --- | --- | --- |
-| 1. SPT Tahunan Orang Pribadi | Hitung PPh OP, identifikasi & rekap penghasilan, periksa bukti potong, PTKP/PKP, susun SPT OP, rekonsiliasi data, ID billing, pendampingan bayar, lapor Coretax, serah BPE | Kalkulator PPh OP (PTKP/PKP/tarif progresif/kredit pajak), rekap penghasilan & bukti potong, checklist billing–lapor–BPE |
-| 2. SPT Tahunan PPh Badan | Kumpulkan & periksa data keuangan, periksa LK komersial, hitung PPh Badan, PPh final UMKM 0,5%, rekonsiliasi fiskal, identifikasi biaya boleh/tidak boleh dikurangkan, PKP, kredit pajak (22/23/25), LK fiskal, susun SPT Badan, ID billing, bayar, lapor Coretax, BPE | Mesin kertas kerja (bab 8–9), koreksi fiskal, kalkulator PPh Badan & kredit pajak, checklist |
-| 3. SPT Masa (Bulanan) | PPh 21/26, 22, 23, 25, 4(2); kumpulkan data bulanan, rekap objek pajak per pihak, hitung & verifikasi, ID billing, pendampingan bayar, lapor Coretax, cek status, BPE, arsip | Modul pajak bulanan + PP 55, equalisasi ke LK, checklist per masa pajak per jenis |
-| 4. Tax Planning | Analisis kondisi pajak, pemetaan efisiensi & fasilitas, analisis skema, proyeksi beban pajak, dampak pajak per transaksi, optimalisasi PPh Badan, kepatuhan & risiko, rekomendasi, laporan hasil | Skenario/proyeksi dari data kertas kerja, daftar risiko dari temuan equalisasi, laporan Tax Planning (ekspor) |
+| 1. SPT Tahunan Orang Pribadi | Hitung PPh OP, identifikasi & rekap penghasilan, periksa bukti potong, PTKP/PKP, susun SPT OP, rekonsiliasi data, ID billing, pendampingan bayar, lapor Coretax, serah BPE | FR-80, FR-83–FR-86 |
+| 2. SPT Tahunan PPh Badan | Kumpulkan & periksa data keuangan, periksa LK komersial, hitung PPh Badan, PPh final UMKM 0,5%, rekonsiliasi fiskal, identifikasi biaya boleh/tidak boleh dikurangkan, PKP, kredit pajak (22/23/25), LK fiskal, susun SPT Badan, ID billing, bayar, lapor Coretax, BPE | FR-81, bab 9.3–9.6 |
+| 3. SPT Masa (Bulanan) | PPh 21/26, 22, 23, 25, 4(2); kumpulkan data bulanan, rekap objek pajak per pihak, hitung & verifikasi, ID billing, pendampingan bayar, lapor Coretax, cek status, BPE, arsip | FR-60–FR-64 |
+| 4. Tax Planning | Analisis kondisi pajak, pemetaan efisiensi & fasilitas, analisis skema, proyeksi beban pajak, dampak pajak per transaksi, optimalisasi PPh Badan, kepatuhan & risiko, rekomendasi, laporan hasil | FR-87 |
 
 ## 7. Alur kerja end-to-end
 
@@ -136,20 +112,15 @@ di `JASA.md` dan diringkas berikut:
    pilih paket jasa; COA dan pemetaan laporan diambil dari template.
 2. **Pengumpulan data sumber**: mutasi rekening koran/kas, buku penjualan bulanan,
    buku pembelian bulanan, WS/trial balance internal klien, stok opname & HPP,
-   daftar aset, bukti potong, rekap omzet yang sudah dilaporkan. Semua lewat impor
-   dengan laporan hasil impor.
+   daftar aset, bukti potong, rekap omzet yang sudah dilaporkan. Impor dan/atau
+   input manual (bab 9.2); jalur impor menghasilkan laporan hasil impor.
 3. **Buku kas & bank**: input/impor mutasi per buku; ayat silang antar-rekening
    dicatat sekali dan berpasangan.
-4. **Buku penjualan & pembelian**: faktur penjualan (qty × harga + ongkir −
-   diskon/konsinyasi/fee − PPh makloon) dan pembelian per kategori (bahan baku,
-   maklun potong/jahit/printing/DTF/steam, FOB, perlengkapan produksi) menjadi
-   sumber pengakuan piutang/hutang, penjualan, dan HPP — bukan hanya kas.
-5. **Neraca lajur (WS)**: saldo awal + mutasi semua buku + penjualan/pembelian +
-   ADJ, per akun, dengan kolom rekonsiliasi (saldo buku vs bukti/subledger).
-6. **Jurnal penyesuaian (ADJ)**: penjualan & pembelian dari buku, persediaan
-   awal/akhir, reclass (gaji↔upah↔prive, piutang direksi), hutang pajak masa
-   Desember, penyusutan & amortisasi. Nominal dapat diambil otomatis dari modul
-   sumber (bukan VLOOKUP file luar).
+4. **Buku penjualan & pembelian** (FR-18/FR-19, BR-02): sumber pengakuan
+   piutang/hutang, penjualan, dan HPP — bukan hanya kas.
+5. **Neraca lajur (WS)** (FR-30–FR-33).
+6. **Jurnal penyesuaian (ADJ)** (FR-40–FR-43): nominal otomatis dari modul
+   sumber atau manual.
 7. **Laporan komersial**: NRC dan LR (struktur manufaktur) dari pemetaan akun,
    laba periode berjalan otomatis masuk modal.
 8. **Fiskal**: koreksi fiskal per akun dengan alasan (positif/negatif) →
@@ -160,8 +131,7 @@ di `JASA.md` dan diringkas berikut:
     status pembayaran, status lapor Coretax, unggah/arsip BPE, serah terima ke klien.
 11. **Review & kunci**: pemeriksaan otomatis, temuan (pengganti NOTES), kunci
     periode/engagement, jejak audit.
-12. **Ekspor**: Excel susunan kertas kerja asli (kedua varian sheet: template
-    15 sheet dan sheet pelengkap LK), PDF NRC/LR, dan laporan Tax Planning.
+12. **Ekspor** (FR-95/FR-96).
 
 ## 8. Pemetaan sheet Excel → modul aplikasi
 
@@ -170,16 +140,16 @@ baris awalnya ditandai ●.
 
 | Sheet | Sumber | Modul aplikasi |
 | --- | --- | --- |
-| BANK A–D, KAS KECIL, KAS BESAR ● | KK + LK (nama rekening nyata) | Buku Kas & Bank (satu tabel transaksi, banyak buku; kolom sumber buku & pihak) |
-| KAS BANK GABUNG ORI / REV | LK | Tampilan gabungan semua buku + pivot bulanan per buku + komparasi versi ORI/REV |
-| BIAYA ORI | LK | Pivot bulanan per akun biaya (D/K per bulan, total setahun) dan/atau impor WS bulanan internal |
+| BANK A–D, KAS KECIL, KAS BESAR ● | KK + LK (nama rekening nyata) | FR-10–FR-17 |
+| KAS BANK GABUNG ORI / REV | LK | FR-33 (pivot), FR-32 (komparasi) |
+| BIAYA ORI | LK | FR-33 |
 | BIAYA DINAS TDK ADA DI MUTASI | LK | Biaya non-mutasi (klaim perjalanan dinas/event) yang masuk ke WS |
 | REKAP DARI BUKU PENJUALAN | LK | Buku Penjualan (level faktur) |
 | REKAP DARI BUKU PEMBELIAN | LK | Buku Pembelian (level kategori per bulan) |
 | PEMBELIAN WS ORI | LK | Equalisasi pembelian: WS internal vs Buku Beli, per kategori per bulan |
 | PP 55 | LK | PPh final omzet 0,5% per entitas omzet per masa: omzet fix vs terlapor |
 | PENYUSUTAN ● | KK + LK | Aset Tetap & Penyusutan (komersil & fiskal) |
-| PAJAK ● | KK (kosong) + LK (terisi + equalisasi) | Pajak Bulanan (21 tetap/tidak tetap/tenaga ahli, 23, 4(2); 22 & 25 pada JASA) + Equalisasi LK |
+| PAJAK ● | KK (kosong) + LK (terisi + equalisasi) | FR-60–FR-63 |
 | REKAP PIUTANG | LK | Subledger piutang per customer (penjualan − pembayaran per kanal) |
 | REKAP HUTANG | LK | Subledger hutang per supplier (saldo awal + pembelian − pembayaran per bulan) |
 | ADJ ● | KK + LK | Jurnal Penyesuaian bertemplat |
@@ -190,16 +160,17 @@ baris awalnya ditandai ●.
 
 ## 9. Kebutuhan fungsional
 
-Prioritas: P0 = rilis pertama (mesin kertas kerja badan sampai LK komersial/fiskal),
-P1 = rilis kedua (pajak bulanan penuh, SPT, checklist layanan), P2 = setelahnya.
+P0/P1/P2 = prioritas kebutuhan; urutan rilis di bab 16.
 
 ### 9.0 Autentikasi
 
 | ID | Kebutuhan | Prioritas |
 | --- | --- | --- |
-| FR-AUTH-01 | Login email + password **tanpa register**; akun dibuat administrator lewat seed (nama, email, password, `role=admin` untuk seed pertama) | P0 ✅ |
-| FR-AUTH-02 | Sesi cookie httpOnly: access token pendek (15 menit) + refresh token berotasi (7 hari, hash disimpan di tabel `users`, satu sesi aktif per user) | P0 ✅ |
-| FR-AUTH-03 | Halaman terproteksi mengarahkan ke login bila sesi tidak valid; gagal login berpesan generik dan akun terkunci sementara setelah 5× gagal | P0 ✅ |
+| FR-AUTH-01 | Login email + password **tanpa register**; akun via seed admin | P0 |
+| FR-AUTH-02 | Sesi cookie httpOnly berotasi; satu sesi aktif per user | P0 |
+| FR-AUTH-03 | Sesi tidak valid → login; gagal login berpesan generik, akun terkunci sementara | P0 |
+
+Mekanisme sesi/kunci: TRD bab 8.1; skema: ERD §Pengguna.
 
 ### 9.1 Klien, engagement, dan master data
 
@@ -240,7 +211,7 @@ P1 = rilis kedua (pajak bulanan penuh, SPT, checklist layanan), P2 = setelahnya.
 | --- | --- | --- |
 | FR-30 | Neraca lajur otomatis: saldo awal, mutasi tiap buku/sumber (kas, penjualan, pembelian, non-mutasi), ADJ, saldo setelah penyesuaian (D/K terpisah), klasifikasi, rekonsiliasi | P0 |
 | FR-31 | Drill-down: klik angka untuk daftar transaksi pembentuknya | P0 |
-| FR-32 | Kolom rekonsiliasi per akun: saldo menurut buku vs menurut bukti (rekening koran, subledger piutang/hutang, daftar stok) dan selisihnya | P0 |
+| FR-32 | Kolom rekonsiliasi FR-30 per akun: buku vs bukti/subledger + selisih (FR-21/22/23) | P0 |
 | FR-33 | Pivot bulanan per akun (gaya BIAYA ORI): D/K per bulan, total tahunan, selisih; sumbernya data aplikasi atau impor WS bulanan internal | P1 |
 | FR-40 | Jurnal penyesuaian (ADJ) bernomor dengan banyak baris; simpan ditolak bila D≠K | P0 |
 | FR-41 | Templat ADJ sesuai file: (1) Penjualan dari rekap omzet/buku penjualan, (2) Pembelian/Biaya dari Buku Beli, (3) Persediaan awal & akhir (bahan baku, WIP, barang jadi), (4) Reclass (piutang direksi↔lain-lain, gaji↔upah↔prive untuk equalisasi pajak), (5) Hutang pajak masa Desember, (6) Penyusutan & amortisasi | P0 |
@@ -261,9 +232,9 @@ P1 = rilis kedua (pajak bulanan penuh, SPT, checklist layanan), P2 = setelahnya.
 | ID | Kebutuhan | Prioritas |
 | --- | --- | --- |
 | FR-60 | Tabel Jan–Des per jenis: DPP & PPh 21 (pegawai tetap, tidak tetap, tenaga ahli), DPP & PPh 23, DPP & PPh 22, PPh 25, PPh 26, DPP omzet & PPh 4(2)/final UMKM. Tarif dari konfigurasi FR-08 | P0 |
-| FR-61 | PPh final omzet (sheet PP 55) per entitas omzet per masa: omzet menurut buku vs omzet yang sudah dilaporkan (terlapor/fix), selisih, status belum terlapor | P0 |
+| FR-61 | PPh final omzet per entitas omzet per masa dengan skema final yang berlaku (konfigurasi FR-08): omzet buku vs terlapor, selisih, status belum terlapor | P0 |
 | FR-62 | Equalisasi LK: bandingkan rekap pajak vs mutasi/LK (gaji vs DPP tetap, upah vs tidak tetap, tenaga ahli & maklun vs PPh 21, penjualan vs DPP omzet PP 55) dengan kolom selisih dan penjelasan | P0 |
-| FR-63 | Total bulanan mengalir ke jurnal hutang pajak (ADJ masa Desember) dan baris PPh 4(2) di LR | P0 |
+| FR-63 | Total pajak bulanan → ADJ hutang pajak Desember (FR-43); baris PPh 4(2) di LR per BR-08 | P0 |
 | FR-64 | Bukti potong per penerima penghasilan (untuk SPT Masa & OP) tersimpan dan terarsip | P1 |
 
 ### 9.6 Laporan keuangan komersial dan fiskal
@@ -325,26 +296,16 @@ pajak — bukan ketetapan final aplikasi.
   tidak langsung (maklun potong/jahit/printing/DTF/steam, listrik, perlengkapan,
   bahan tambahan, packing, desain, pola/sample, upah) ± selisih persediaan dalam
   proses & barang jadi. Laba kotor = penjualan neto − HPP.
-  Contoh LK 2025: penjualan Rp1.495.119.799,99; HPP Rp1.154.851.769,97; laba
-  kotor Rp340.268.030,02 (22,76%).
+  Angka contoh/golden file: TRD bab 10.
 - **BR-06 Penyusutan garis lurus.** Tahunan = harga perolehan × tarif;
   tahun berjalan diproporsional bulan terpakai dari tanggal perolehan,
   dibulatkan ke bawah ke rupiah. Tanggal akhir = perolehan + masa manfaat.
-  Komersial dan fiskal dihitung terpisah. Contoh file: kelompok I tarif 25%
-  (inventaris kantor & amortisasi merek), pro-rata 9 bulan untuk perolehan
-  April dan 2 bulan untuk November.
+  Komersial dan fiskal dihitung terpisah.
 - **BR-07 Pajak bulanan.** PPh = DPP × tarif konfigurasi per masa/jenis.
-  Contoh teramati di LK 2025: pegawai tetap DPP Rp15.000.000/bulan → PPh 21
-  Rp900.000 (Desember Rp1.425.000); tenaga ahli 2,5%; PPh 23 2%; pegawai tidak
-  tetap tercatat DPP Rp162.260.870 setahun dengan PPh 21 Rp0 pada file;
-  PPh 4(2)/final omzet 0,5%. Hutang pajak masa Desember dijurnal di ADJ
-  (PPh 21 Rp2.380.938, PPh 4(2) Rp561.049, PPh 23 Rp5.884 pada contoh).
-- **BR-08 PPh final omzet (PP 55).** Per entitas omzet per masa:
+  Hutang pajak masa Desember dijurnal di ADJ.
+- **BR-08 PPh final omzet.** Per entitas omzet per masa:
   terutang = omzet × tarif final; bandingkan omzet fix vs omzet terlapor,
-  selisih yang belum terlapor ditandai. Contoh: total omzet dua entitas
-  Rp1.495.119.376 dengan PPh 4(2) Rp7.475.599 dihitung sekali di LR
-  (baris “PPH PASAL 4(2)”), dan selisih Rp424 terhadap penjualan LR
-  dirapikan lewat jurnal pembulatan omzet.
+  selisih yang belum terlapor ditandai.
 - **BR-09 Laba fiskal.** Fiskal = Komersial + koreksi positif − koreksi negatif
   per akun. LK fiskal terbit sebagai NRC-PAJAK/LR-PAJAK.
 - **BR-10 Ayat silang.** Akun ayat silang (1150.xx) bersaldo nol di akhir periode;
@@ -353,92 +314,45 @@ pajak — bukan ketetapan final aplikasi.
   (WS internal vs buku, rekap pajak vs LK, omzet fix vs terlapor, subledger vs
   akun) harus berakhir sebagai jurnal ADJ, koreksi, atau temuan berstatus selesai —
   tidak boleh hanya ditandai “selisih” tanpa tindak lanjut.
-- **BR-12 Angka.** Rupiah disimpan sebagai desimal presisi tetap (bukan float),
-  tampil format Indonesia (titik ribuan, koma desimal). Kode akun selalu teks.
+- **BR-12 Angka.** Kode akun selalu teks (FR-03); tampil Rupiah format Indonesia.
+  Tipe simpan: ERD/TRD.
 
 ## 11. Model data (ringkas)
 
-Rincian entitas, relasi, dan skema ada di `docs/TRD.md` dan `docs/ERD.md`.
-Inti data:
-
-| Kelompok | Entitas utama |
-| --- | --- |
-| Pengguna (fase auth) | Tabel `users` saja: email, hash password, role, hash refresh token, pengaman login. Organisasi/peran per klien menyusul modul 01 |
-| Klien & engagement | Klien (WP Badan/OP), Engagement (paket jasa, tahun pajak), PeriodeBuku, ChecklistLayanan |
-| Master | Akun (COA + pemetaan), TarifPajak, TemplateKlien |
-| Sumber transaksi | BukuKasBank, TransaksiBuku, FakturPenjualan, BarisPembelian, BiayaNonMutasi, StokOpname |
-| Kertas kerja | Jurnal + BarisJurnal (termasuk ADJ), AsetTetap + JadwalPenyusutan, Subledger (derivasi piutang/hutang) |
-| Pajak & SPT | BarisPajakBulanan, OmzetFinal (PP 55), BuktiPotong, PerhitunganSPT (OP/Badan), KoreksiFiskal |
-| Penyelesaian & arsip | Pembayaran/Billing, Pelaporan (Coretax+BPE), DokumenArsip, SkenarioTaxPlanning |
-| Kontrol | Temuan, HasilPemeriksaan, JejakAudit, BatchImpor |
-
-Volume acuan (LK 2025): gabungan kas/bank ±1.841 baris tampilan gabung
-(±3.300 mutasi per buku termasuk tampungan gabungan), buku penjualan 1.530
-baris faktur, ±460 customer piutang, 83 supplier hutang, 636 baris biaya
-non-mutasi. Desain target: 50.000 transaksi per periode tanpa penurunan
-kinerja berarti.
+Model data: `docs/ERD.md` (skema) & `docs/TRD.md` bab 4 (prinsip). Volume acuan
+LK 2025 dan target kinerja: bab 13.
 
 ## 12. Layar utama
 
-1. **Beranda konsultan**: daftar klien & engagement aktif, status keterisian,
-   tenggat SPT Masa/tahunan terdekat, temuan terbuka.
-2. **Detail klien/engagement**: checklist layanan `JASA.md`, status kertas kerja,
-   jalan pintas langkah berikutnya.
-3. **Buku kas & bank**: tabel gaya Excel, filter per buku/periode, saldo berjalan,
-   tombol impor, kolom pihak.
-4. **Buku penjualan & pembelian**: faktur per masa, rekap kategori bulanan,
-   komparasi vs WS internal klien.
-5. **Neraca lajur**: tabel lebar dengan kolom beku, drill-down, kolom rekonsiliasi.
-6. **Jurnal penyesuaian**: daftar & editor jurnal, pilihan templat ADJ.
-7. **Aset tetap, Pajak bulanan & PP 55, Equalisasi**.
-8. **Laporan**: NRC, LR (komersial/fiskal), versi pajak, komparasi Data ORI, ekspor.
-9. **SPT & penyelesaian**: kalkulator OP/Badan, ID billing, status bayar/lapor, BPE.
-10. **Review**: pemeriksaan otomatis, temuan, kunci periode.
-11. **Arsip & Tax Planning**: dokumen per klien, skenario/proyeksi, laporan.
-12. **Pengaturan**: COA, pemetaan, tarif, pengguna, template klien.
+Satu layar per kelompok modul bab 9 (beranda, detail klien/engagement, buku
+kas/bank, buku jual/beli, WS, ADJ, aset, pajak, laporan, SPT, review, arsip,
+pengaturan). Standar UI halaman daftar: `docs/DESIGN.md`.
 
 ## 13. Kebutuhan non-fungsional
 
-- **Akurasi**: semua angka laporan dapat ditelusuri (drill-down) ke transaksi
-  sumber; tidak ada rujukan sel/file luar; laporan tidak terbit bila pemeriksaan
-  kunci gagal (neraca tidak seimbang, sel error).
-- **Kinerja**: membuka WS untuk 50.000 transaksi < 3 detik; simpan satu baris
-  < 1 detik (target awal, diukur pada golden file LK 2025).
-- **Keamanan & isolasi**: akses berbasis peran; data satu klien tidak terlihat
-  klien lain (sejak awal dirancang multi-klien); enkripsi transit & simpan;
-  pencadangan harian; data file referensi klien diperlakukan rahasia.
+- **Akurasi**: drill-down FR-31; blokir terbit FR-90. Tanpa rujukan sel/file luar.
+- **Kinerja**: WS 50.000 transaksi < 3 detik; simpan satu baris < 1 detik
+  (target awal, diukur pada golden file LK 2025). Volume acuan LK 2025:
+  ±3.300 mutasi per buku, 1.530 faktur penjualan, ±460 customer, 83 supplier,
+  636 baris biaya non-mutasi.
+- **Keamanan & isolasi**: data satu klien tidak terlihat klien lain (mekanisme: TRD bab 8).
 - **Lokal**: Bahasa Indonesia, format Rupiah/tanggal Indonesia.
-- **Kegunaan**: operasi utama lewat keyboard; tempel-dari-Excel; pengguna baru
-  harus bisa menyelesaikan kertas kerja pertama dari file lama tanpa pelatihan panjang.
+- **Kegunaan**: keyboard & tempel-dari-Excel (FR-13).
 - **Tidak terkunci**: ekspor penuh (Excel/PDF/data) kapan saja.
 
 ## 14. Metrik keberhasilan (hipotesis awal)
 
 | Metrik | Target awal |
 | --- | --- |
-| Reproduksi golden file LK 2025 (penjualan, HPP, laba kotor, laba setelah PPh 4(2), total ADJ) | Sama persis dari data sumber yang sama |
+| Reproduksi golden file LK 2025 | Sama persis (TRD bab 10) |
 | Waktu menyusun kertas kerja satu periode vs Excel | Turun minimal 50% |
-| Selisih Neraca/seimbang saat ekspor | 0 (dicegah sistem) |
-| Rujukan rusak / file luar / sel error di laporan | 0 |
-| Selisih equalisasi tanpa tindak lanjut saat review | 0 |
+| Selisih Neraca/error = 0 (FR-90); equalisasi tanpa tindak lanjut = 0 (BR-11) | 0 |
 | Transaksi terkode otomatis setelah dua periode | Minimal 80% saran diterima |
 | Pengguna menyelesaikan kertas kerja penuh di aplikasi (uji awal) | Minimal 80% |
 
 ## 15. Asumsi, risiko, dan pertanyaan terbuka
 
-Sudah diasumsikan di versi 0.2 (silakan koreksi bila berbeda):
-
-- Aplikasi adalah alat internal penyedia jasa untuk **banyak klien**, bukan satu
-  perusahaan. Karena itu multi-klien dan isolasi data masuk sejak awal.
-- Struktur COA & laporan bersifat **template per klien** (contoh garmen/manufaktur
-  dari file), bukan universal.
-- Pelaporan ke Coretax dan pembuatan ID billing dilakukan operator di sistem DJP;
-  aplikasi hanya menghitung, mencatat, melacak status, dan mengarsipkan BPE.
-- Tarif, PTKP, dan kelompok penyusutan fiskal di file adalah contoh konfigurasi
-  periode 2025, wajib divalidasi terhadap ketentuan berlaku per tahun pajak.
-- Autentikasi fase awal login-only: tidak ada register atau lupa password;
-  akun dibuat lewat seed, satu sesi aktif per user (login perangkat lain
-  mencabut sesi sebelumnya).
+Asumsi yang sudah diputuskan tercantum sekali di bab 4 (non-tujuan), 9.0, dan 10.
 
 Pertanyaan terbuka:
 
@@ -446,43 +360,26 @@ Pertanyaan terbuka:
 2. Format baku buku penjualan/pembelian bulanan dan stok opname/HPP klien selain
    contoh file ini — format impor mana yang diprioritaskan?
 3. Skema final UMKM yang berlaku untuk klien: PP 55 lama, PP 23/2025, atau skema
-   lain per tahun pajak? Bagaimana entitas omzet pribadi pemilik (kasus Pak Frans
-   pada file) diperlakukan?
-4. Ekspor Excel wajib identik template KK 15 sheet, format LK 25 sheet, atau keduanya?
-5. Perlu portal klien (unggah dokumen, pantau status) pada fase berapa?
-6. Selain garmen/manufaktur, industri klien berikutnya apa (dagang/jasa)? Template
+   lain per tahun pajak? Bagaimana entitas omzet pribadi pemilik diperlakukan?
+4. Selain garmen/manufaktur, industri klien berikutnya apa (dagang/jasa)? Template
    LR mana yang perlu disiapkan?
-7. Apakah perlu impor langsung rekening koran dan bank mana saja (BCA pada contoh)?
+5. Apakah perlu impor langsung rekening koran dan bank mana saja?
 
-Risiko:
-
-- Aturan perpajakan berubah (tarif, skema final, TER PPh 21). Mitigasi: semua
-  tarif/skema konfigurasi bertanggal berlaku; hasil ditinjau konsultan pajak.
-- Kualitas data sumber lama (kode float, nama customer/supplier berantakan,
-  buku bulanan tumpang tindih). Mitigasi: laporan impor, normalisasi terarah,
-  equalisasi FR-62.
-- Pengguna terbiasa Excel. Mitigasi: antarmuka tabel gaya Excel + ekspor penuh.
-- Kerahasiaan data klien di file referensi. Mitigasi: `docs/refs/` read-only di
-  repo internal, nomor rekening tersamar di dokumen/UI demo.
+Risiko utama: perubahan ketentuan pajak — mitigasi konfigurasi bertanggal
+FR-08, ditinjau konsultan. Risiko lain ter-cover FR-13, FR-62, FR-90.
 
 ## 16. Rencana rilis
-
-Rencana fitur per modul ditulis di `docs/plans/`; fitur yang selesai
-didokumentasikan di `docs/feat/`.
 
 | Rilis | Isi | Hasil |
 | --- | --- | --- |
 | 0 — Dokumentasi | PRD ini, TRD, ERD, struktur `docs/feat` & `docs/plans` | Kesepakatan cakupan |
-| 1 (MVP) | Klien & periode, COA + pemetaan + impor COA, buku kas/bank, buku penjualan/pembelian, WS + drill-down, ADJ manual & templat, aset tetap, NRC/LR komersial & fiskal, pemeriksaan inti, ekspor Excel kk + impor kertas kerja lama | Satu kertas kerja lengkap tanpa menyentuh rumus Excel; lulus golden file LK 2025 |
-| 2 | Pajak bulanan penuh + PP 55 + equalisasi, subledger piutang/hutang, biaya non-mutasi & pivot bulanan, versi pajak, temuan, kunci periode, jejak audit, ekspor PDF | Seluruh isi kedua file Excel tercakup termasuk sheet khusus LK |
+| 1 (MVP) | Klien & periode, COA + pemetaan + impor COA, buku kas/bank, buku penjualan/pembelian, WS + drill-down, ADJ manual & templat, aset tetap, NRC/LR komersial & fiskal, pemeriksaan inti, ekspor Excel format KK (FR-95a) + impor kertas kerja lama | Satu kertas kerja lengkap tanpa menyentuh rumus Excel; lulus golden file LK 2025 |
+| 2 | Pajak bulanan penuh + PP 55 + equalisasi, subledger piutang/hutang, biaya non-mutasi & pivot bulanan, versi pajak, temuan, kunci periode, jejak audit, ekspor PDF, ekspor Excel format LK (FR-95b) | Seluruh isi kedua file Excel tercakup termasuk sheet khusus LK |
 | 3 | Kalkulator SPT OP & Badan, checklist layanan `JASA.md`, billing–bayar–lapor–BPE, arsip dokumen, impor rekening koran & pengodean otomatis | Rantai jasa JASA 1–3 terkelola di aplikasi |
 | 4 | Tax Planning (skenario, proyeksi, laporan), portal klien, perbandingan antar-periode, impor PDF | JASA 4 dan skala layanan |
 
 ## 17. Langkah berikutnya
 
-1. Konfirmasi asumsi dan pertanyaan terbuka bab 15, terutama 1–4.
-2. Keputusan database & auth terkunci di `docs/TRD.md` (PostgreSQL + Drizzle;
-   cookie + refresh login-only). Sisa: penyimpanan file (D-3).
-3. Kerjakan rencana `docs/plans/01`–`02` (setup klien/COA dan buku kas/bank)
-   sebagai prototipe pertama; buku kas/bank dan WS adalah layar tersering dipakai.
-4. Siapkan fixture golden file dari `LK - FINAL.xlsx` untuk menguji aturan bab 10.
+1. Konfirmasi pertanyaan terbuka bab 15.
+2. Keputusan terbuka teknis: TRD bab 11. Urutan modul: roadmap.
+3. Fixture golden file: TRD bab 10.

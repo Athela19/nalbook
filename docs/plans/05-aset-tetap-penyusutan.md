@@ -7,14 +7,6 @@ Status: **BELUM DIBUAT** · Rilis 1 · Acuan: PRD FR-50…FR-53, BR-06; TRD bab 
 Menggantikan sheet PENYUSUTAN (rumus bulan hardcode /12×9 dsb., tanggal kosong
 1900) dengan perhitungan dari tanggal perolehan yang benar, komersial & fiskal.
 
-## Acuan referensi
-
-- `KERTAS KERJA.xlsx` & `LK - FINAL.xlsx` sheet PENYUSUTAN (identik):
-  harta berwujud (contoh LK: inventaris kantor finger-print Rp1.226.000,
-  diperoleh Apr 2025, tarif 25% GL, penyusutan 2025 Rp229.875) dan tidak
-  berwujud (merek/merk Rp3.000.000, Nov 2025, amortisasi 2025 Rp125.000),
-  rekap per jenis aset, baris pemeriksaan “LK/Selisih” lawan NRC.
-
 ## Cakupan
 
 1. Master aset: kelompok, jenis, nama, tanggal, masa manfaat, harga awal & penambahan, metode (garis lurus v1), tarif komersial & fiskal terpisah (FR-50).
@@ -29,4 +21,3 @@ Menggantikan sheet PENYUSUTAN (rumus bulan hardcode /12×9 dsb., tanggal kosong
   berwujud) untuk 2025 dari tanggal perolehan, tanpa angka bulan manual.
 - Tanggal kosong ditolak; tidak ada tanggal 1900.
 - Saldo akun akumulasi di WS sama dengan jadwal; selisih muncul sebagai pemeriksaan.
-- Catatan di `docs/feat/05-aset-tetap-penyusutan.md`.

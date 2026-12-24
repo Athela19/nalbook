@@ -8,12 +8,6 @@ Menerbitkan NRC & LR komersial (manufaktur), kolom fiskal dari koreksi, dan
 versi ringkas pajak — menggantikan SUMIF teks klasifikasi dan VLOOKUP file
 luar `#REF!` pada file lama.
 
-## Acuan referensi
-
-- `KERTAS KERJA.xlsx` NRC, LR, NRC-PAJAK, LR-PAJAK (struktur & urutan baris).
-- `LK - FINAL.xlsx` LR: kolom Komersil/Koreksi/Fiskal + % penjualan, ditambah Data ORI, Selisih, Mapping, Keterangan Selisih; struktur HPP manufaktur (persediaan awal + pembelian + BPTL ± WIP/barang jadi).
-- `LK - FINAL.xlsx` NRC dua sisi (Aset | Hutang dan Modal) dengan grup pajak pada kolom G/H untuk NRC-PAJAK.
-
 ## Cakupan
 
 1. Perhitungan NRC & LR dari pemetaan akun (FR-70, FR-71); laba periode berjalan otomatis ke modal; ikhtisar 9000 tidak perlu diinput pengguna.
@@ -28,4 +22,3 @@ luar `#REF!` pada file lama.
   laba kotor Rp340.268.030,02, laba setelah PPh 4(2) −Rp22.023.594,26, NRC seimbang.
 - Baris kosong template lama (mis. diskon/komisi/retur kain) tampil Rp0, bukan #REF!.
 - Perubahan satu koreksi fiskal mengubah hanya kolom Fiskal & versi pajak.
-- Catatan di `docs/feat/07-laporan-komersial-fiskal.md`.

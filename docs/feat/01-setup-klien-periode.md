@@ -1,6 +1,6 @@
 # 01 — Setup Klien & Periode Buku (Langkah 1–2 Modul 01)
 
-Tanggal selesai: 19 Desember 2026 · Rencana: `docs/plans/01-setup-klien-coa.md` (cakupan 1–2 sebagian) · Planning: `C:\Users\Muhamad Syarif\.opencode\plan\modul-01-setup-klien-coa.md`
+Tanggal selesai: 19 Desember 2026 · Rencana: `docs/plans/01-setup-klien-coa.md` (cakupan 1–2 sebagian)
 
 ## Tujuan dan deskripsi fitur
 
@@ -14,7 +14,7 @@ tarif, dan impor (langkah 5–6).
 - Enam tabel baru dibuat lewat migration `0001`: `klien`, `periode_buku`,
   `baris_laporan`, `akun`, `tarif_pajak`, `saldo_awal_akun`. Tabel
   `akun`/`baris_laporan`/`tarif_pajak`/`saldo_awal_akun` sudah ada secara
-  skema tetapi UI/service-nya belum dibuat.
+  skema (UI/service: langkah berikutnya di bawah).
 - Navigasi aplikasi hanya sidebar (tanpa header atas): tautan Beranda dan
   Klien dengan state aktif, identitas pengguna, dan tombol keluar di bawah.
   Sidebar menjadi ikon saja pada layar kecil.
@@ -88,7 +88,7 @@ Semua CRUD melalui API route dengan envelope yang sama
 | `POST /api/klien` | JSON `{nama, npwp?, jenisWp, bentukUsaha?, industri?, alamat?}` | 201 `{klien}` atau 400 generik |
 | `GET /api/klien/[id]` | — | `{klien, periods}` atau 404 |
 | `PUT /api/klien/[id]` | JSON data klien lengkap | `{klien}` atau 400/404 generik |
-| `DELETE /api/klien/[id]` | — | `{deleted:true}` (periode ikut cascade) atau 404 |
+| `DELETE /api/klien/[id]` | — | `{deleted:true}` (periode ikut cascade) atau 404; endpoint ada; UI memakai nonaktifkan (PUT aktif), lihat Perubahan hapus klien |
 | `POST /api/klien/[id]/periode` | JSON `{nama, tanggalMulai, tanggalAkhir}` | 201 `{periode}` atau 400/404 generik |
 
 ## Perubahan database
@@ -107,41 +107,10 @@ Semua CRUD melalui API route dengan envelope yang sama
 
 ## Pembaruan UI aplikasi (sidebar, datagrid, modal)
 
-- Navigasi hanya sidebar (tanpa header atas): logo “nalbook” di tengah
-  atas dengan ukuran lebih besar, semua menu roadmap tampil dengan icon
-  (Beranda, Klien, Buku Kas & Bank, Penjualan & Pembelian, Neraca Lajur &
-  Penyesuaian, Aset Tetap, Pajak Bulanan, Laporan Keuangan, SPT Tahunan,
-  Penyelesaian Layanan, Tax Planning, Impor & Ekspor, Review & Audit),
-  identitas pengguna dan tombol keluar di bawah. Menu yang modulnya
-  belum dibuat membuka route placeholder berisi kartu “Fitur ini sedang
-  dalam proses development”.
-- Komponen UI bersama dipakai di semua form dan halaman:
-  `src/components/ui/` berisi `Button` (termasuk animasi loading), field
-  teks/select/textarea, `PasswordField`, `FormMessage`, `Modal`,
-  `DataGrid`, dan `ActionMenu`.
-- Field wajib bertanda `*`; field opsional hanya label polos tanpa teks
-  tambahan. Semua select memakai `SelectField` bersama dengan chevron
-  kustom di dalam padding kanan.
-- Halaman klien: header judul tanpa deskripsi, toolbar pencarian
-  “Cari…” + dropdown Filter (checkbox jenis/status, pola sama dengan
-  dropdown Kolom) + tombol tambah/import/export + dropdown Kolom
-  (tampil/sembunyi kolom), datagrid mengisi sisa viewport (margin sama
-  kiri/kanan/bawah, pojok kotak) bergaya admin klasik dari referensi
-  desain pemilik: band judul “Data Klien”, header terang sticky dengan
-  indikator sortir, area tabel fixed setinggi header + 10 baris @44px
-  (baris data tidak meregang mengisi tabel), action titik tiga per baris
-  (Detail, Edit, Hapus), footer pagination ala referensi (pemilih
-  10/25/50 baris, halaman pertama/sebelumnya/berikutnya/terakhir, muat
-  ulang, dan teks “Menampilkan X–Y dari Z data”), dan form tambah klien
-  dalam modal. Semua modal bergaya panel dropdown filter (kotak,
-  border, shadow, padding atas) dengan select box untuk sort dan input
-  pilihan lain; detail/edit/hapus/import/export klien adalah modal di
-  halaman utama, bukan page terpisah — export langsung terunduh tanpa
-  modal dan tombol Tambah berada di ujung kanan toolbar. Tabel tetap
-  ditampilkan saat data kosong; panel Filter ber-padding atas sedangkan
-  panel Kolom tanpa padding atas-bawah; tombol ikon pagination dibuat
-  rapat tanpa border. Tanda `*` merah hanya pada field data wajib
-  (login tanpa tanda).
+- Standar: `docs/DESIGN.md` (sidebar, toolbar, DataGrid, modal, pagination).
+- Khusus Klien: band judul “Data Klien”; dropdown Urutkan (select box sort khusus klien); action titik tiga per baris (Detail, Edit, Hapus); form tambah/detail/edit/hapus klien dalam modal di halaman utama.
+- Menu yang modulnya belum dibuat membuka route placeholder (“Fitur ini sedang dalam proses development”).
+- Export memakai `ExportModal` progress modul 11 (`docs/feat/11-ekspor-modal-progress.md`), bukan unduh langsung tanpa modal.
 
 ## Cara menggunakan atau menguji fitur
 
@@ -155,22 +124,7 @@ npm run build
 
 ## Hasil verifikasi (19 Desember 2026)
 
-- `npm run db:generate` dan `npm run db:migrate` — sukses (6 tabel baru;
-  SQL migration diperiksa: tanpa perubahan pada `users`).
-- `npm test` — 9/9 lulus (4 test baru skema klien/periode + 5 test auth).
-- `npm run lint` dan `npm run build` — hijau; route `/klien` dan
-  `/klien/[id]` terdaftar.
-- Uji runtime server produksi dengan data uji sementara (dihapus kembali
-  setelah uji, cascade ke periode): insert klien+periode terverifikasi,
-  `/klien` tanpa sesi redirect ke login, daftar tampil berisi klien uji,
-  detail menampilkan periode, ID tidak valid dan detail pasca-hapus
-  mengarahkan ke `/klien` — 8/8 lulus.
-- Submit form lewat browser belum diuji otomatis (Server Actions tidak
-  dapat dipanggil lewat fetch biasa); jalurnya sama dengan pola insert
-  yang terverifikasi di atas dan validasinya ter-cover unit test.
-- Penataan ulang UI (sidebar saja, datagrid titik tiga, modal tambah,
-  komponen bersama dari pola login) diverifikasi ulang dengan lint,
-  test, build, dan cek runtime halaman login serta alur klien.
+- `db:generate`/`db:migrate` sukses (6 tabel baru, SQL tanpa perubahan `users`); `npm test` 9/9 (4 baru + 5 auth), `npm run lint`/`build` hijau (route `/klien`, `/klien/[id]`); runtime produksi data uji sementara (dihapus cascade): insert klien+periode, redirect tanpa sesi, daftar/detail, ID invalid/pasca-hapus ke `/klien` — 8/8 lulus; submit browser belum otomatis (Server Actions tidak bisa via fetch biasa, jalur sama dengan insert terverifikasi + unit test); penataan ulang UI diverifikasi ulang lint/test/build + runtime login/klien.
 
 ## Langkah 3 — CRUD akun COA manual (20 Desember 2026)
 
@@ -207,26 +161,13 @@ npm run build
   sudah ada). Awalnya bagian COA ditaruh di modal Detail Klien, lalu
   dipindahkan ke menu terpisah atas keputusan pemilik (20 Des 2026)
   karena modal terlalu sempit untuk daftar COA.
-- Tidak ada perubahan database/migration: tabel `akun` sudah dibuat
-  migration `0001`; pemetaan laporan (`baris_*_id`) belum dikerjakan
-  (langkah 6).
+- Tidak ada perubahan database/migration: tabel `akun` sudah dibuat migration `0001`.
 - Kunci pesan baru: `AKUN_INVALID_DATA`, `AKUN_NOT_FOUND` di
   `src/lib/messages.ts`.
 
 ### Hasil verifikasi langkah 3 (20 Desember 2026)
 
-- `npm test` — 14/14 lulus (5 test baru `tests/akun.test.ts` + 9 lama).
-- `npm run lint` — hijau tanpa warning (import `SelectField` tak
-  terpakai di `KlienList.tsx` dibersihkan sekalian).
-- `npm run build` — hijau; route `/api/klien/[id]/akun` dan
-  `/api/klien/[id]/akun/[akunId]` terdaftar.
-- Uji runtime service ke database dengan klien uji sementara (grup +
-  akun anak, induk tak dikenal ditolak, ubah nama berhasil, siklus
-  induk ditolak, hapus akun) — lulus; klien uji dihapus kembali
-  (cascade), tidak ada data uji tertinggal.
-- Uji runtime daftar terfilter: pencarian “kas”, filter tipe `biaya`,
-  pagination halaman 2, dan label induk (`1100`) benar; data uji
-  dihapus kembali.
+- `npm test` 14/14 (5 baru `tests/akun.test.ts` + 9 lama), `npm run lint` hijau tanpa warning (import `SelectField` tak terpakai di `KlienList.tsx` dibersihkan), `npm run build` hijau (route `/api/klien/[id]/akun`, `/api/klien/[id]/akun/[akunId]`); runtime service DB klien uji sementara (grup+anak, induk tak dikenal/siklus ditolak, ubah nama, hapus) lulus lalu dihapus cascade; daftar terfilter (cari “kas”, tipe `biaya`, halaman 2, label induk `1100`) benar, data uji dihapus kembali.
 
 ### Penyempurnaan modal Periode (20 Desember 2026)
 
@@ -246,8 +187,7 @@ npm run build
   pola `SelectDropdown`; dipakai untuk tanggal mulai/akhir periode
   menggantikan input tanggal native. Form periode kini controlled
   (`periodeDraft`) agar tanggal terpilih langsung terikat.
-- Verifikasi: `npm test` 14/14, `npm run lint` hijau, `npm run build`
-  hijau.
+- Verifikasi (20 Desember 2026): `npm test` 14/14, `npm run lint` hijau, `npm run build` hijau.
 
 ### Seed data semua tabel non-user (20 Desember 2026)
 
@@ -260,15 +200,13 @@ npm run build
 - Isi seed: 12 klien contoh tersamar (`00.000.000.x-000.00x`;
   9 Badan dan 3 Orang Pribadi, beragam bentuk usaha dan industri),
   masing-masing dengan satu periode buku (2024/2025/2026), 14 baris
-  laporan (NRC/LR + versi pajak), 15 akun COA contoh termasuk grup
+  laporan (NRC/LR + versi pajak; digantikan 39 baris/klien di Seeding ulang), 15 akun COA contoh termasuk grup
   1100 dan pemetaan ke baris laporan, serta saldo awal seimbang
   (total Debet = Kredit = Rp100.000.000) untuk empat akun; ditambah
   4 tarif pajak global contoh dari file (PPh 21 tetap 6%, tenaga
   ahli 2,5%, PPh 23 2%, final 0,5%, berlaku mulai 2025).
 - Script sudah dijalankan ke database pengembangan dan diverifikasi
-  idempotent: total 12 klien, 12 periode, 168 baris laporan, 180
-  akun, 4 tarif, 48 baris saldo awal, dan saldo awal semua periode
-  seimbang.
+  idempotent: total 12 klien, 12 periode, 168 baris laporan (digantikan 39 baris/klien di Seeding ulang), 180 akun, 4 tarif, 48 baris saldo awal, dan saldo awal semua periode seimbang.
 
 ### Perubahan hapus klien menjadi nonaktifkan (20 Desember 2026)
 
@@ -334,8 +272,6 @@ npm run build
   klien terpilih; bila klien belum punya baris laporan, tombol "Salin template
   baris laporan" muncul sejajar tombol simpan. Server memvalidasi FK: harus milik klien
   yang sama dan jenisnya cocok per kolom (`akunSchema` + `isValidPemetaan`).
-- UI kelola baris laporan (daftar/tambah manual dari halaman khusus) belum
-  dibuat — endpoint buat/list sudah tersedia.
 
 ## Seeding ulang dari nol (20 Desember 2026)
 
@@ -387,11 +323,7 @@ npm run build
 - File: `src/server/tarif/{validation,service}.ts`,
   `app/api/tarif/{route,[id]/route}.ts`,
   `app/(protected)/tarif/{page,TarifList}.tsx`, `tests/tarif.test.ts`.
-- Verifikasi: `npm run test` 37 lulus (schema + fungsi murni
-  `rentangTumpangTindih` + pemetaan definisi impor tarif), `npm run lint`
-  bersih, `npm run build` hijau (route `/tarif`, `/api/tarif`,
-  `/api/tarif/[id]` terdaftar); migration `0003` terpasang dan query
-  "Semua klien" menampilkan 4 tarif global seed.
+- Verifikasi (22 Desember 2026): `npm run test` 37 lulus (schema + `rentangTumpangTindih` + pemetaan definisi impor tarif), `npm run lint` bersih, `npm run build` hijau (route `/tarif`, `/api/tarif`, `/api/tarif/[id]`); migration `0003` terpasang, query "Semua klien" menampilkan 4 tarif global seed.
 
 ## UI kelola baris laporan + edit/hapus periode — selesai 22 Desember 2026
 
@@ -417,13 +349,39 @@ npm run build
 - Optimasi: pemuatan opsi klien yang sebelumnya diduplikasi di
   CoaList/TarifList/BarisList diekstrak ke `ambilOpsiKlien()`
   (`src/lib/opsi-klien.ts`).
-- Verifikasi: `npm run lint` bersih, `npm run test` 37 lulus,
-  `npm run build` hijau; `listBarisLaporanFiltered` terverifikasi baca DB
-  (468 baris dari 12 klien seed).
+- Verifikasi (22 Desember 2026): `npm run lint` bersih, `npm run test` 37 lulus, `npm run build` hijau; `listBarisLaporanFiltered` terverifikasi baca DB (468 baris dari 12 klien seed).
+
+## Template garmen (FR-07) — selesai 22 Desember 2026
+
+- `TEMPLATE_AKUN_GARMEN` (`src/server/akun/template.ts`): 178 akun dari
+  sheet WS `KERTAS KERJA.xlsx` (kolom KLASIFIKASI COA sebagai nama bersih),
+  digenerate sekali dengan sanitasi: sub-akun bank menjadi generik
+  ("Bank - Rekening 1..6", "Ayat Silang 1.."), nama orang pada satu baris
+  HPP digeneralisasi — tidak ada nomor rekening/nama asli di template.
+- Tipe & saldo normal diinferensi dari prefix kode (1 aset, 2 hutang,
+  3 modal, 4 pendapatan, 5 hpp, 6 biaya, 9 ikhtisar; grup = berkode
+  tanpa titik yang punya anak atau berakhiri ":"; akumulasi = kredit).
+  Induk dari hierarki titik pada kode.
+- Pemetaan ke baris laporan **rule-based** (disetujui pemilik): per digit
+  + kata kunci nama (Kas/Bank, Piutang, Persediaan, Aset Tetap, Akumulasi,
+  Hutang Dagang/Pajak, Modal, Penjualan/Diskon, HPP pembelian/persediaan/
+  biaya produksi, Biaya pemasaran/penyusutan/PPh 4(2)); grup berdigit 4–8
+  ikut dipetakan ke LR karena di sumber ia adalah akun kategorinya sendiri
+  (4100 Penjualan, 6200 Biaya Administrasi). Versi pajak kasar
+  (aset=1, hutang/modal=2, pendapatan=1, beban=2). Ayat silang & ikhtisar
+  tidak dipetakan.
+- Penerapan: tombol **"Template Garmen"** di toolbar COA (khusus klien
+  terpilih) → `POST /api/klien/[id]/akun/template` → `salinTemplateGarmen`:
+  menyalin template baris laporan dulu bila klien belum punya, lalu
+  menyisipkan akun yang belum ada (kode yang sudah ada dilewati) dalam
+  satu transaksi. **Tarif tidak disalin** — tarif global dipakai bersama
+  (disetujui pemilik).
+- Verifikasi (22 Desember 2026): `npm run test` 41 lulus (4 baru: keunikan kode, induk valid, lolos `akunSchema`, bebas data sensitif — tidak ada ≥6 digit/nama rekening/orang di nama, pemetaan Kas/Penjualan/grup), `npm run lint` bersih, `npm run build` hijau; penyalinan ke DB tidak dijalankan terhadap klien seed (menghindari mengubah data seed).
 
 ## Sisa / tindak lanjut
 
-- Langkah 5: template garmen (akun + baris laporan) saat klien dibuat —
-  sisa formal modul 01.
+- Modul 01 **selesai** dengan FR-07 ini (langkah 5 tuntas). Penerapan
+  template ke klien nyata dilakukan lewat tombol di COA bila diperlukan
+  konsultan.
 - Pemetaan laporan (FR-04) selesai 20 Des 2026, tarif (FR-08) selesai
   22 Des 2026; impor COA sudah selesai lewat modal impor modul 11.

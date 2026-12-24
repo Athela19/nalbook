@@ -7,11 +7,6 @@ Status: **BELUM DIBUAT** · Rilis 1–2 · Acuan: PRD FR-90…FR-93, BR-09…BR-
 Menggantikan NOTES dan pemeriksaan baris-bawah di Excel dengan kontrol
 otomatis yang berjalan terus-menerus dan gerbang sebelum laporan diterbitkan/dikunci.
 
-## Acuan referensi
-
-- `KERTAS KERJA.xlsx` NOTES (14 kategori kosong) dan `LK - FINAL.xlsx` NOTES terisi (temuan & tindak lanjut per kategori, ringkasan laba versi internal vs susunan ulang).
-- Selisih-selisih di LK: WS internal vs susunan ulang, Buku Beli vs WS, DATA ORI vs Komersil, omzet fix vs terlapor, subledger vs akun — semuanya harus berakhir di jurnal/temuan (BR-11).
-
 ## Cakupan
 
 1. Mesin pemeriksaan (FR-90): neraca seimbang, jurnal seimbang, ayat silang nol, transaksi tanpa akun, tanggal di luar periode, saldo kas negatif, duplikat mungkin, selisih subledger & rekonsiliasi akun, selisih equalisasi tanpa penjelasan, nilai error. Hasil sebagai daftar per akun/transaksi dengan tautan drill-down modul 04.
@@ -27,4 +22,3 @@ otomatis yang berjalan terus-menerus dan gerbang sebelum laporan diterbitkan/dik
 - Setelah selisih dijelaskan (ADJ/koreksi/temuan selesai), gerbang lulus dan
   periode dapat dikunci; percobaan mengubah transaksi terkunci ditolak dan tercatat.
 - Daftar temuan awal sama kategorinya dengan NOTES file, terisi dari kasus LK.
-- Catatan di `docs/feat/12-review-temuan-audit.md`.

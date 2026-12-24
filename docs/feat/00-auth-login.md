@@ -89,11 +89,7 @@ Tidak ada endpoint register, lupa password, atau OAuth.
   “gunakan DATABASE_URL, tabel hanya tabel user, seed admin”), dibuat lewat
   migrasi Drizzle `drizzle/0000_tiresome_vulture.sql` yang sudah diterapkan
   ke PostgreSQL tujuan. Tidak ada tabel lain yang dibuat pada fitur ini.
-- Kolom: `id`, `email` unik, `name`, `password_hash`, `role` (default
-  `admin`), `is_active`, `refresh_token_hash`, `refresh_token_prev_hash`,
-  `refresh_token_prev_rotated_at`, `refresh_token_expires_at`,
-  `failed_login_count`, `locked_until`, `last_login_at`, `created_at`,
-  `updated_at`. Detail di `docs/ERD.md`.
+  Detail di `docs/ERD.md`.
 - Seed mengisi satu baris admin dari `SEED_ADMIN_*` di `.env` lokal
   (password tidak ditulis di repo/dokumen). Menjalankan seed ulang
   mereset password dan mencabut sesi user tersebut.
@@ -102,20 +98,9 @@ Tidak ada endpoint register, lupa password, atau OAuth.
 
 - Mode terang saja (tidak ada dark mode). Semua warna kustom hanya token
   di `app/globals.css` (`primary`, `secondary`, `tertiary`, `inverse`,
-  `overlay`); kode hanya memakai kelas token. Gold sempat dipakai sebagai
-  border atas kartu login lalu dihapus — secondary/tertiary saat ini
-  tidak dipakai di UI.
-- Heading hanya “Masuk” dan rata tengah; subjudul aplikasi dihapus dari
-  halaman login. Teks keterangan di bawah form: “Akun hanya dibuat oleh
-  admin, silahkan hubungi admin.” (rata tengah).
-- Toggle password memakai ikon mata `react-icons` (`FiEye`/`FiEyeOff`)
-  dengan cursor pointer; placeholder email `nama@gmail.com`.
-- Tombol Masuk nonaktif sampai email berformat valid dan password terisi.
-  Saat submit, tombol mengecil dari kotak menjadi lingkaran spinner
-  (transisi 300ms); kembali ke bentuk semula bila gagal, tetap loading
-  sampai navigasi bila berhasil. State loading direset saat pengguna
-  kembali ke `/login` (perbaikan bug spinner tersisa setelah logout).
-- Pesan error tampil rata tengah di bawah tombol Masuk.
+  `overlay`); kode hanya memakai kelas token.
+- State loading direset saat pengguna kembali ke `/login` (perbaikan bug
+  spinner tersisa setelah logout).
 - Struktur: semua komponen client di `src/components/ui/`; tidak ada
   komponen khusus per fitur — form login dirangkai di
   `app/login/page.tsx` dari `Form` bersama dan logout dirangkai di
@@ -167,36 +152,19 @@ npm run dev          # buka http://localhost:3000 -> redirect /login
 
 Tanggal perbaikan: 19 Desember 2026
 
-Masalah: dengan konfigurasi awal, cookie access (umur 15 menit) dan JWT
-sama-sama habis pada 15 menit, dan cookie refresh ber-`Path=/api/auth`
-tidak ikut diterima request halaman. Akurasi: setelah 15 menit,
-Proxy mengarahkan ke `/login` sebelum `SessionRefresher` mampu memanggil
-refresh, sehingga pengguna selalu kembali login tiap 15 menit meskipun
-refresh token (7 hari) masih valid.
+Keputusan:
+- Cookie access memakai max-age 7 hari via `REFRESH_MAX_AGE_SECONDS`;
+  JWT tetap 15 menit dan diverifikasi di server (`getCurrentUser()`).
+- `SessionRefresher` proaktif (timer 14 menit + event `focus`) dan mode
+  pemulihan (`needsRefresh=true`); sukses = reload, gagal = ke `/login`.
+- Halaman login mencoba `POST /api/auth/refresh` sekali bila
+  `/api/auth/me` gagal; sukses = navigasi ke tujuan.
+- `proxy.ts` hanya memeriksa keberadaan cookie access (`nalbook_access`).
 
-Perubahan (tanpa mengubah alur refresh token):
-- `src/server/auth/constants.ts` — konstanta `ACCESS_MAX_AGE_SECONDS`
-  dihapus; cookie access kini memakai `REFRESH_MAX_AGE_SECONDS` (7 hari)
-  di `src/server/auth/session.ts`, sehingga browser masih mengirimkannya
-  pada request halaman. JWT tetap kedaluwarsa di 15 menit dan tetap
-  diverifikasi di `getCurrentUser()`.
-- `src/components/ui/SessionRefresher.tsx` — ditulis ulang:
-  - mode proaktif: saat ada user (`needsRefresh=false`), timer 14 menit
-    dan event `focus` memanggil `POST /api/auth/refresh`; bila sukses
-    reload halaman; bila gagal, redirect ke `/login`.
-  - mode pemulihan: saat `getCurrentUser()` null (cookie access sudah
-    hilang), tampilkan halaman "Memperbarui sesi…" sementara satu
-    panggalan refresh dilakukan.
-- `app/(protected)/layout.tsx` — ditambahkan `SessionRefresher` sebagai
-  penjaga di layout terproteksi; beranda tidak lagi memasangnya sendiri
-  (mengurangi panggalan refresh ganda).
-- `app/(protected)/page.tsx` — tindak lanjut pemilahan sesi (mengembalikan
-  `null` saat user null).
-- `app/login/page.tsx` — saat `/api/auth/me` gagal, satu kali mencoba
-  `POST /api/auth/refresh`; sukses = navigasi ke tujuan.
-- `proxy.ts` — diposkan hanya memeriksa keberadaan cookie access
-  (`nalbook_access`); keberadaan refresh tidak dipakai karena cookie
-  refresh hanya masuk request `/api/auth/*`.
+File berubah: `src/server/auth/constants.ts`,
+`src/server/auth/session.ts`, `src/components/ui/SessionRefresher.tsx`,
+`app/(protected)/layout.tsx`, `app/(protected)/page.tsx`,
+`app/login/page.tsx`, `proxy.ts`.
 
 Hasil verifikasi:
 - `npm run lint`, `npm test` (9 test), `npm run build` — hijau.

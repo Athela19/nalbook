@@ -8,11 +8,6 @@ Mendukung jasa ke-4 `JASA.md` (analisis kondisi, efisiensi, skema, proyeksi,
 dampak per transaksi, kepatuhan & risiko, rekomendasi) dari data kertas kerja
 yang sudah ada, dan menerbitkan laporan hasilnya.
 
-## Acuan referensi
-
-- `docs/refs/JASA.md` bab 4 (12 sub-layanan Tax Planning).
-- Sumber risiko di aplikasi: selisih equalisasi modul 06 dan temuan modul 12.
-
 ## Cakupan
 
 1. Skenario/proyeksi (FR-87): asumsi penjualan, biaya, laba per tahun → proyeksi beban pajak memakai kalkulator modul 08 dengan tarif konfigurasi; bandingkan skema (mis. final UMKM vs badan umum bila syarat memenuhi) sebagai skenario terpisah.
@@ -25,4 +20,3 @@ yang sudah ada, dan menerbitkan laporan hasilnya.
 - Dua skenario atas data contoh menghasilkan beban pajak berbeda yang dapat
   dijelaskan dari asumsinya, tersimpan dan dapat dicetak ulang.
 - Laporan memuat daftar risiko yang sama dengan temuan/equalisasi terbuka saat itu.
-- Catatan di `docs/feat/10-tax-planning.md`.

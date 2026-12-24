@@ -1,13 +1,15 @@
 # ERD — nalbook
 
-Versi 0.2 · 19 Desember 2026 · Pasangan dari [`docs/TRD.md`](./TRD.md) bab 4 dan [`docs/PRD.md`](./PRD.md) bab 11.
+Versi 0.2 · Diperbarui 22 Desember 2026 · Sumber skema: `src/server/db/schema.ts` (tabel
+terpasang); tabel lain di bawah adalah rancangan modul berikutnya.
 
-Semua tabel memiliki `id` (UUID/identity), `dibuat_pada`, `diubah_pada`, dan
-`dibuat_oleh`/`diubah_oleh` kecuali dinyatakan lain. Nominal selalu
-`numeric(19,2)`. Kode akun selalu teks. Data periode selalu terikat
-`klien_id` + `periode_id`.
+Konvensi tabel terpasang: PK `id` UUID; audit `created_at`/`updated_at` +
+`created_by`/`updated_by` (FK `users`, set null) kecuali dinyatakan lain;
+nominal `numeric(19,2)`; kode akun selalu teks. Pengecualian: `saldo_awal_akun`
+PK komposit tanpa audit; `batch_impor` tanpa `updated_*`. Cakupan data:
+per klien (`klien_id`, langsung atau lewat `periode_buku`), bukan selalu keduanya.
 
-## 1. Diagram relasi (inti)
+## 1. Diagram relasi (inti saja; relasi lengkap di bab 2)
 
 ```mermaid
 erDiagram
@@ -46,9 +48,7 @@ erDiagram
 
 ### Pengguna — terimplementasi (satu tabel, login-only)
 
-Tabel organisasi/`pengguna_organisasi` pada rancangan awal **ditunda** ke
-modul 01 lanjutan; fase auth saat ini hanya memakai satu tabel berikut
-(migrasi Drizzle `0000`, lihat `docs/feat/00-auth-login.md`):
+Tanpa tabel organisasi pada fase ini. Satu tabel, migrasi `0000`:
 
 | Tabel | Kolom penting | Catatan |
 | --- | --- | --- |
@@ -58,9 +58,8 @@ modul 01 lanjutan; fase auth saat ini hanya memakai satu tabel berikut
 
 ### Klien dan periode — terimplementasi (migrasi `0001`, lihat `docs/feat/01-setup-klien-periode.md`)
 
-Tanpa tabel `organisasi` pada fase ini (keputusan skema yang disetujui
-pemilik); keenam tabel modul 01 dibuat oleh migration `0001`, namun
-UI/service baru tersedia untuk `klien` dan `periode_buku`.
+Migrasi `0001`. `engagement`/`checklist_layanan` di bawah masih rancangan
+(belum ada di skema).
 
 | Tabel | Kolom penting | Catatan |
 | --- | --- | --- |
@@ -73,16 +72,16 @@ UI/service baru tersedia untuk `klien` dan `periode_buku`.
 
 | Tabel | Kolom penting | Catatan |
 | --- | --- | --- |
-| `akun` | `klien_id` FK cascade, `kode` teks, `nama`, `tipe` (`aset`/`hutang`/`modal`/`pendapatan`/`hpp`/`biaya`/`grup`/`ikhtisar`), `saldo_normal` (`debet`/`kredit`, nullable khusus grup), `induk_id` FK nullable, `aktif`, `baris_nrc_id`/`baris_lr_id`/`baris_nrc_pajak_id`/`baris_lr_pajak_id` FK nullable, audit `created_by`/`updated_by` | Unik `(klien_id, kode)`; pemetaan laporan adalah FK, bukan teks (FR-04). Kepala akun WS (1100, 1150, …) = `tipe='grup'`. Tabel sudah dibuat (migrasi `0001`); UI/service CRUD COA manual tersedia sejak langkah 3 modul 01 (20 Des 2026), pemetaan laporan menyusul |
-| `baris_laporan` | `klien_id` FK cascade, `jenis` (`nrc`/`lr`/`nrc_pajak`/`lr_pajak`), `kode`, `nama`, `urutan`, `induk_id` FK nullable, `perlakuan` (`aset`/`hutang_modal`/`pendapatan`/`hpp`/`biaya`/`subtotal`/`lainnya`), audit | Unik `(klien_id, jenis, kode)`. Template per klien disalin dari template 39 baris (FR-04/FR-07 sebagian, 20 Des 2026); dropdown pemetaan di form COA tersedia, UI kelola baris laporan menyusul |
-| `tarif_pajak` | `klien_id` FK nullable (null = global), `jenis` (`pph21_tetap`, `pph21_tidak_tetap`, `pph21_tenaga_ahli`, `pph22`, `pph23`, `pph25`, `pph26`, `pph4_2_final`, `final_umkm`, `pph_badan`, `ptkp`, `tarif_progresif_op`), `berlaku_dari`, `berlaku_sampai?`, `tarif_persen` numeric, `parameter` jsonb, `batch_impor_id` FK nullable (flag rollback impor, migration `0003`, disetujui 22 Des 2026), audit | BR-06…BR-08 sebagai konfigurasi (FR-08) — CRUD global + per klien tersedia di `/tarif` (22 Des 2026) dengan standar UI `docs/DESIGN.md`; `parameter` = objek JSON bebas opsional tahap ini, bentuk typed per jenis menyusul di modul pemakai (06/08); rentang tumpang tindih sejenis+secakupan ditolak service |
-| `saldo_awal_akun` | PK komposit `(periode_id, akun_id)` FK cascade, `debet`/`kredit` numeric(19,2) | Check tidak keduanya > 0; total per periode harus D = K (FR-06) — editor per periode tersedia sejak 20 Des 2026 (akun grup/ikhtisar dikecualikan) |
+| `akun` | `klien_id` FK cascade, `kode` teks, `nama`, `tipe` (`aset`/`hutang`/`modal`/`pendapatan`/`hpp`/`biaya`/`grup`/`ikhtisar`), `saldo_normal` (`debet`/`kredit`, nullable khusus grup), `induk_id` FK nullable, `aktif`, `baris_nrc_id`/`baris_lr_id`/`baris_nrc_pajak_id`/`baris_lr_pajak_id` FK nullable, audit `created_by`/`updated_by` | Unik `(klien_id, kode)`; pemetaan laporan adalah FK, bukan teks (FR-04). Kepala akun WS (1100, 1150, …) = `tipe='grup'` |
+| `baris_laporan` | `klien_id` FK cascade, `jenis` (`nrc`/`lr`/`nrc_pajak`/`lr_pajak`), `kode`, `nama`, `urutan`, `induk_id` FK nullable, `perlakuan` (`aset`/`hutang_modal`/`pendapatan`/`hpp`/`biaya`/`subtotal`/`lainnya`), audit | Unik `(klien_id, jenis, kode)`; template 39 baris per klien (FR-04) |
+| `tarif_pajak` | `klien_id` FK nullable (null = global), `jenis` (`pph21_tetap`, `pph21_tidak_tetap`, `pph21_tenaga_ahli`, `pph22`, `pph23`, `pph25`, `pph26`, `pph4_2_final`, `final_umkm`, `pph_badan`, `ptkp`, `tarif_progresif_op`), `berlaku_dari`, `berlaku_sampai?`, `tarif_persen` numeric, `parameter` jsonb, `batch_impor_id` FK nullable (flag rollback impor, migration `0003`, disetujui 22 Des 2026), audit | Konfigurasi BR-06…BR-08 (FR-08); `parameter` JSON bebas opsional (typed per jenis menyusul di modul 06/08); rentang tumpang tindih sejenis+secakupan ditolak service |
+| `saldo_awal_akun` | PK komposit `(periode_id, akun_id)` FK cascade, `debet`/`kredit` numeric(19,2) | Check tidak keduanya > 0; total per periode harus D = K (FR-06) |
 
 ### Transaksi sumber
 
 | Tabel | Kolom penting | Catatan |
 | --- | --- | --- |
-| `buku_kas_bank` | `periode_id`, `nama` (mis. nama rekening tersamar untuk tampilan), `akun_id`, `jenis` (`bank`/`kas`/`marketplace`), `bank`, `nomor_rekening` (tersimpan terenkripsi/terbatas) | Pengganti BANK A–D, KAS BESAR, Tokped |
+| `buku_kas_bank` | `periode_id`, `nama` (rekening tersamar), `akun_id`, `jenis` (`bank`/`kas`/`marketplace`), `bank`, `nomor_rekening` (terenkripsi) | Pengganti BANK A–D, KAS BESAR, Tokped |
 | `transaksi_buku` | `periode_id`, `buku_id`, `tanggal`, `keterangan`, `pihak_nama`, `akun_lawan_id`, `uang_masuk`, `uang_keluar`, `batch_impor_id`, `nomor_baris_sumber` | Satu jurnal derivasi per baris (TRD 5.1) |
 | `faktur_penjualan` | `periode_id`, `tanggal`, `no_faktur`, `tipe_penjualan`, `tipe_transaksi`, `customer_nama`, `customer_id` (master pihak setelah deduplikasi), `barang`, `qty`, `harga`, `ongkir`, `diskon_konsinyasi_fee`, `pph_makloon`, `akun_penjualan_id`, `akun_piutang_id`, `batch_impor_id` | Buku Penjualan file (FR-18) |
 | `baris_pembelian` | `periode_id`, `masa` (1–12), `kategori` (`bahan_baku`, `maklun_potong`, `maklun_jahit`, `maklun_printing`, `maklun_dtf`, `maklun_steam`, `barang_jadi`, `fob`, `perlengkapan_produksi`, `bahan_tambahan`, `claim_*`), `akun_id`, `akun_hutang_id`, `nominal`, `batch_impor_id` | Rekap Buku Beli (FR-19); level faktur pembelian menyatu di sini bila tersedia |
@@ -98,9 +97,7 @@ UI/service baru tersedia untuk `klien` dan `periode_buku`.
 | `rekonsiliasi_akun` | `periode_id`, `akun_id`, `saldo_menurut_bukti`, `catatan` | Kolom Z/AA WS file (FR-32) |
 | `data_ori_baris` | `periode_id`, `jenis_laporan`, `baris_nama`, `kolom` (`komersil`/`aset` dsb.), `nilai` | Angka internal klien untuk komparasi (FR-73) |
 
-Neraca lajur, pivot bulanan, subledger piutang/hutang adalah **query** atas
-`baris_jurnal` + `transaksi_buku`/`faktur_penjualan`/`baris_pembelian`
-(TRD bab 4–5), bukan tabel tersimpan.
+Neraca lajur, pivot, subledger adalah **query**, bukan tabel tersimpan (TRD bab 5).
 
 ### Aset tetap dan pajak
 
@@ -109,7 +106,7 @@ Neraca lajur, pivot bulanan, subledger piutang/hutang adalah **query** atas
 | `aset_tetap` | `klien_id`, `kelompok`, `jenis`, `nama`, `tanggal_perolehan`, `masa_manfaat_bulan`, `harga_perolehan`, `penambahan`, `metode`, `tarif_komersial`, `tarif_fiskal`, `akun_aset_id`, `akun_akumulasi_id`, `akun_biaya_id`, `jenis_harta` (`berwujud`/`tidak_berwujud`) | PENYUSUTAN file (FR-50) |
 | `jadwal_penyusutan` | `aset_id`, `periode_id`, `penyusutan_komersial`, `akumulasi_komersial`, `nbv_komersial`, `penyusutan_fiskal`, `akumulasi_fiskal`, `nbv_fiskal` | Dihitung ulang dari tarif & tanggal (BR-06) |
 | `pajak_bulanan` | `klien_id`, `periode_id`, `masa`, `jenis_pajak`, `kategori` (tetap/tidak_tetap/tenaga_ahli dll.), `dpp`, `tarif_pakai_id` → `tarif_pajak`, `pajak` | Unik `(periode_id, masa, jenis, kategori)` |
-| `omzet_final` | `periode_id`, `entitas_omzet` (teks per klien), `masa`, `omzet_buku`, `omzet_terlapor`, `tarif_pakai_id`, `pajak_terutang`, `status_terlapor` | PP 55 file (FR-61); entitas >1 didukung |
+| `omzet_final` | `periode_id`, `entitas_omzet` (teks per klien), `masa`, `omzet_buku`, `omzet_terlapor`, `tarif_pakai_id`, `pajak_terutang`, `status_terlapor` | PP 55 (FR-61); unik `(periode_id, entitas_omzet, masa)` |
 | `bukti_potong` | `klien_id`, `periode_id`/`masa`, `jenis_pajak`, `penerima_nama`, `npwp_penerima`, `dpp`, `pajak_dipotong`, `dokumen_id` | Untuk SPT Masa & OP (FR-64) |
 | `koreksi_fiskal` | `periode_id`, `akun_id`, `nominal`, `arah` (`positif`/`negatif`), `alasan`, `jenis_perbedaan` (`tetap`/`temporer`) | BR-09 (FR-72) |
 
@@ -124,7 +121,7 @@ Neraca lajur, pivot bulanan, subledger piutang/hutang adalah **query** atas
 | `temuan` | `periode_id`, `kategori` (14 kategori NOTES file, bab PRD FR-91), `temuan`, `tindak_lanjut`, `status`, `penanggung_jawab_id`, `akun_id`/`transaksi_ref` nullable | Pengganti NOTES |
 | `skenario_tax_planning` | `klien_id`, `nama`, `asumsi` (JSON: penjualan/biaya/laba per tahun), `hasil` (JSON beban pajak), `dokumen_id` nullable | FR-87 |
 | `batch_impor` | `klien_id` (konteks, nullable), `jenis_file` (`klien`/`akun`/`tarif`), `nama_file_asli`, `status` (`diproses`/`ter-commit`/`gagal`), `jumlah_baris`, `jumlah_ditolak`, `laporan` (JSON ringkas rollback) | TRD bab 6; `id`-nya adalah flag rollback chunking — tabel target (`klien`, `akun`, `tarif_pajak`) menyimpan `batch_impor_id` |
-| `jejak_audit` | `pengguna_id`, `organisasi_id`, `aksi`, `entitas`, `entitas_id`, `sebelum`/`sesudah` (JSON ringkas), `waktu` | Append-only (FR-93) |
+| `jejak_audit` | `pengguna_id`, `organisasi_id` (nullable; menyusul tabel organisasi), `aksi`, `entitas`, `entitas_id`, `sebelum`/`sesudah` (JSON ringkas), `waktu` | Append-only (FR-93) |
 
 ## 3. Aturan integritas penting
 

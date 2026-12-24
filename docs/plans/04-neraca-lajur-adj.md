@@ -7,11 +7,6 @@ Status: **BELUM DIBUAT** · Rilis 1 · Acuan: PRD FR-30…FR-33, FR-40…FR-43, 
 Inti kertas kerja: WS otomatis dari semua sumber + ADJ bertemplat 1–6 seperti
 file, menggantikan SUMIF/VLOOKUP antar-sheet dan rujukan sel tunggal yang rapuh.
 
-## Acuan referensi
-
-- Kedua file sheet WS (COA, Account, Saldo Awal D/K, mutasi per buku D/K, ADJ D/K, total, saldo setelah penyesuaian D/K, Klasifikasi, Rekonsiliasi).
-- Kedua file sheet ADJ: kategori 1 Penjualan, 2 Pembelian/Biaya, 3 Persediaan, 4 Reclass, 5 Hutang Pajak Masa Desember, 6 Penyusutan.
-
 ## Cakupan
 
 1. WS sebagai agregasi (TRD 5.2): kolom per sumber (kas/bank, penjualan, pembelian, non-mutasi, ADJ), saldo akhir D/K terpisah, subtotal grup akun.
@@ -29,4 +24,3 @@ file, menggantikan SUMIF/VLOOKUP antar-sheet dan rujukan sel tunggal yang rapuh.
   dari Buku Beli, persediaan akhir bahan baku Rp86.780.432) dapat dibuat dari
   templat tanpa mengetik ulang nominal dari file.
 - Total ADJ debet = kredit; drill-down menelusur sampai transaksi buku/faktur.
-- Catatan di `docs/feat/04-neraca-lajur-adj.md`.

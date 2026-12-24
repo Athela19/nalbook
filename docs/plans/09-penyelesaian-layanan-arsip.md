@@ -8,12 +8,6 @@ Mengelola rantai penyerahan jasa `JASA.md` per klien/tahun: sub-layanan yang
 selesai secara manual di Coretax (ID billing, pembayaran, pelaporan, BPE)
 tercatat, terarsip, dan terpantau di satu tempat.
 
-## Acuan referensi
-
-- `docs/refs/JASA.md` bab 1–3: langkah ID billing, pendampingan pembayaran,
-  pelaporan Coretax, pengambilan & penyerahan BPE, pemeriksaan status,
-  arsip dokumen bulanan muncul di ketiga jasa SPT.
-
 ## Cakupan
 
 1. Checklist otomatis per paket engagement dari daftar kode sub-layanan JASA (FR-83): status, penanggung jawab, tanggal, tautan dokumen.
@@ -29,4 +23,3 @@ tercatat, terarsip, dan terpantau di satu tempat.
   terarsip per langkah.
 - Pengguna peran klien (bila dibuat) hanya melihat kliennya; staf lain tidak
   bisa membuka arsip klien yang bukan tugasnya (tes otorisasi TRD bab 8).
-- Catatan di `docs/feat/09-penyelesaian-layanan-arsip.md`.

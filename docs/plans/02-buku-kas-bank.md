@@ -8,11 +8,6 @@ Menggantikan sheet BANK A–D, KAS KECIL, KAS BESAR (dan di LK: 4 rekening BCA,
 KAS Tokped, tampungan gabungan) dengan satu tabel transaksi seragam yang
 otomatis menjadi jurnal berpasangan.
 
-## Acuan referensi
-
-- `KERTAS KERJA.xlsx` BANK A–D/KAS KECIL/KAS BESAR: kolom Tanggal–Keterangan–COA–Nama Akun–Credit/Debit–Balance; label E/F terbalik di BANK B & KAS KECIL.
-- `LK - FINAL.xlsx` sheet per rekening nyata + KAS BESAR (kolom sumber buku & pihak) dan KAS BANK GABUNG ORI/REV (baris gabungan + pivot bulanan per sumber).
-
 ## Cakupan
 
 1. Master buku kas/bank/marketplace terhubung ke akun kas/bank.
@@ -28,4 +23,3 @@ otomatis menjadi jurnal berpasangan.
   cocok dengan saldo di file (toleransi ±Rp1).
 - Transaksi tanpa COA dan tanggal di luar periode tertolak/di-flag sebelum ke WS.
 - Tidak ada istilah Debit/Kredit terbalik: seluruh buku memakai Masuk/Keluar.
-- Catatan di `docs/feat/02-buku-kas-bank.md`.

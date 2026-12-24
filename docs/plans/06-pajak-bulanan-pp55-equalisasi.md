@@ -7,12 +7,6 @@ Status: **BELUM DIBUAT** · Rilis 1–2 · Acuan: PRD FR-60…FR-64, BR-07, BR-0
 Menggantikan sheet PAJAK (di KK kosong; di LK terisi + bagian EQUALISASI LK)
 dan sheet PP 55 dengan perhitungan bertarif konfigurasi dan equalisasi ke LK.
 
-## Acuan referensi
-
-- `LK - FINAL.xlsx` PAJAK: DPP & PPh 21 tetap (Rp180.000.000 → Rp11.325.000), tidak tetap (Rp162.260.870 → Rp0 pada file), tenaga ahli (Rp294.039.750, 2,5%), PPh 23 (2%), omzet & PPh 4(2) 0,5%; bagian EQUALISASI LK vs mutasi gaji/upah dan penjualan.
-- `LK - FINAL.xlsx` PP 55: dua entitas omzet (Kalos Rp925.032.184; Pak Frans Rp570.087.192), omzet fix vs terlapor, status “belum terlapor”.
-- `LK - FINAL.xlsx` ADJ kategori hutang pajak: Desember PPh 21 Rp2.380.938, PPh 4(2) Rp561.049, PPh 23 Rp5.884; dan reclass gaji/upah/prive.
-
 ## Cakupan
 
 1. Tabel pajak bulanan per jenis/kategori (21 tetap/tidak tetap/tenaga ahli, 22, 23, 25, 26, 4(2)) — DPP dari input/impor, pajak = DPP × tarif berlaku (FR-60).
@@ -28,4 +22,3 @@ dan sheet PP 55 dengan perhitungan bertarif konfigurasi dan equalisasi ke LK.
   (termasuk selisih tenaga ahli vs maklun Rp17.579.363) dan seluruhnya berstatus
   terjelaskan oleh jurnal/temuan.
 - Hutang pajak Desember sama dengan contoh; tidak ada tarif tertanam di kode.
-- Catatan di `docs/feat/06-pajak-bulanan-pp55-equalisasi.md`.

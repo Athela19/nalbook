@@ -8,11 +8,6 @@ Menghitung kewajiban tahunan OP dan Badan dari hasil kertas kerja (modul
 04–07) dan rekap pajak (modul 06), menghasilkan draft SPT untuk diisikan
 operator ke Coretax di luar aplikasi.
 
-## Acuan referensi
-
-- `docs/refs/JASA.md` bab 1 (OP: hitung PPh OP, rekap penghasilan, bukti potong, PTKP/PKP, susun SPT OP, rekonsiliasi) dan bab 2 (Badan: hitung PPh Badan, final UMKM 0,5%, rekonsiliasi fiskal, PKP, kredit pajak 22/23/25, LK fiskal, susun SPT Badan).
-- `LK - FINAL.xlsx` LR-PAJAK & PAJAK sebagai sumber laba fiskal dan kredit/pajak masa contoh.
-
 ## Cakupan
 
 1. Kalkulator OP (FR-80): rekap penghasilan per sumber, kredit dari bukti potong, PTKP per status, PKP, tarif progresif konfigurasi, kurang/lebih bayar.
@@ -27,4 +22,3 @@ operator ke Coretax di luar aplikasi.
 - Contoh Badan dari golden file: PKP dari laba fiskal, kredit pajak terpakai,
   status final UMKM ditentukan konfigurasi — bukan hardcode 0,5% di kode.
 - Mengubah koreksi fiskal menandai draft Badan “perlu hitung ulang”.
-- Catatan di `docs/feat/08-spt-tahunan-op-badan.md`.

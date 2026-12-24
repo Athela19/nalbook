@@ -46,8 +46,8 @@ Tanggal selesai: 20 Desember 2026 · Rencana: `docs/plans/11-impor-ekspor-excel.
   berflag, status `gagal`, alasan `orphan`). Tanpa retry chunk.
 - Parse file di client (SheetJS, `xlsx`), template dibuat server (ExcelJS).
   Validasi server tetap otoritatif (zod per jenis: `klienSchema`/`akunSchema`).
-- Normalisasi di preview: kode akun float → teks 2 desimal (FR-05), tanggal
-  serial Excel → ISO, angka format Indonesia, baris kosong dilewati.
+- Normalisasi di preview mengikuti TRD bab 6; di sini hanya kode akun
+  float → teks 2 desimal (FR-05) yang keputusan-relevan.
 - Tanpa batas ukuran file/baris; hanya sheet pertama; header harus
   sama persis dengan template (pemetaan kolom tersimpan belum dibuat).
 
@@ -81,7 +81,6 @@ migration `0002` dibuat dengan drizzle-kit dan berhasil di-apply.
   ADJ, aset, pajak) + kolom flag pada tabel targetnya masing-masing.
 - Pemetaan kolom tersimpan per klien (TRD bab 6 butir 2) dan deteksi jenis
   file dari beberapa sheet referensi (KK/LK).
-- Uji file multi-chunk >1000 baris (chunk 2000) end-to-end di UI
-  end-to-end di UI.
+- Uji file multi-chunk >1000 baris (chunk 2000) end-to-end di UI.
 - Ekspor profil penuh (`kertas-kerja`/`lk-final`) tetap modul 11 lanjutan,
   dipicu dari menu Laporan — bukan sidebar.
