@@ -8,6 +8,7 @@ import {
   FiChevronsLeft,
   FiChevronsRight,
   FiColumns,
+  FiCopy,
   FiDownload,
   FiFilter,
   FiPlus,
@@ -170,6 +171,10 @@ export default function CoaList() {
   const [modalKind, setModalKind] = useState<ModalKind | null>(null);
   const [exportOpen, setExportOpen] = useState(false);
   const [exportRequest, setExportRequest] = useState(0);
+  const [templatingGarmen, setTemplatingGarmen] = useState(false);
+  const [templateGarmenError, setTemplateGarmenError] = useState<
+    string | null
+  >(null);
   const [selectedAkunId, setSelectedAkunId] = useState<string | null>(null);
   const [rowKlienId, setRowKlienId] = useState("");
   const [selectedLabel, setSelectedLabel] = useState("");
@@ -387,6 +392,31 @@ export default function CoaList() {
           label: `${option.kode} — ${option.nama}`,
         })),
     ];
+  }
+
+  async function onSalinTemplateGarmen() {
+    setTemplateGarmenError(null);
+    if (!klienId) {
+      setTemplateGarmenError(MESSAGES.KLIEN_NOT_FOUND);
+      return;
+    }
+    setTemplatingGarmen(true);
+    try {
+      const response = await fetch(`/api/klien/${klienId}/akun/template`, {
+        method: "POST",
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data?.ok) {
+        setTemplateGarmenError(data?.message ?? MESSAGES.AKUN_INVALID_DATA);
+        return;
+      }
+      setPage(1);
+      setRefreshKey((key) => key + 1);
+    } catch {
+      setTemplateGarmenError(MESSAGES.COMMON_NETWORK_ERROR);
+    } finally {
+      setTemplatingGarmen(false);
+    }
   }
 
   async function salinTemplateBaris() {
@@ -911,6 +941,14 @@ export default function CoaList() {
             <FiDownload size={16} />
             Export
           </Button>
+          <Button
+            variant="secondary"
+            loading={templatingGarmen}
+            onClick={() => void onSalinTemplateGarmen()}
+          >
+            <FiCopy size={16} />
+            Template Garmen
+          </Button>
         </div>
         <div ref={colRef} className="relative shrink-0">
           <Button
@@ -949,6 +987,10 @@ export default function CoaList() {
           Tambah akun
         </Button>
       </div>
+
+      {templateGarmenError ? (
+        <FormMessage text={templateGarmenError} />
+      ) : null}
 
       <div
         className={`flex min-h-0 flex-1 flex-col ${loading ? "opacity-60" : ""}`}

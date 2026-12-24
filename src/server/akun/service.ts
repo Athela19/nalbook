@@ -13,6 +13,8 @@ import { alias } from "drizzle-orm/pg-core";
 import { db } from "../db/client";
 import { akun, barisLaporan, klien as klienTable } from "../db/schema";
 import { isUuid } from "../klien/service";
+import { salinTemplateBarisLaporan } from "../barislaporan/service";
+import { TEMPLATE_AKUN_GARMEN } from "./template";
 import type { akunSchema } from "./validation";
 import type { z } from "zod";
 
@@ -292,4 +294,73 @@ export async function deleteAkun(
   await db
     .delete(akun)
     .where(and(eq(akun.id, akunId), eq(akun.klienId, klienId)));
+}
+
+export async function salinTemplateGarmen(
+  klienId: string,
+  userId: string,
+): Promise<{ dibuat: number; dilewati: number }> {
+  const [barisPertama] = await db
+    .select({ id: barisLaporan.id })
+    .from(barisLaporan)
+    .where(eq(barisLaporan.klienId, klienId))
+    .limit(1);
+  if (!barisPertama) {
+    await salinTemplateBarisLaporan(klienId, userId);
+  }
+
+  const existingAkun = await db
+    .select({ id: akun.id, kode: akun.kode })
+    .from(akun)
+    .where(eq(akun.klienId, klienId));
+  const idByKode = new Map(existingAkun.map((row) => [row.kode, row.id]));
+
+  const barisRows = await db
+    .select({
+      id: barisLaporan.id,
+      jenis: barisLaporan.jenis,
+      kode: barisLaporan.kode,
+    })
+    .from(barisLaporan)
+    .where(eq(barisLaporan.klienId, klienId));
+  const barisIdByJenisKode = new Map(
+    barisRows.map((row) => [`${row.jenis}:${row.kode}`, row.id]),
+  );
+
+  const baru = TEMPLATE_AKUN_GARMEN.filter((row) => !idByKode.has(row.kode)).sort(
+    (a, b) =>
+      a.kode.split(".").length - b.kode.split(".").length ||
+      a.kode.localeCompare(b.kode),
+  );
+
+  await db.transaction(async (tx) => {
+    for (const row of baru) {
+      const barisId = (jenis: string, kode: string | null) =>
+        kode ? (barisIdByJenisKode.get(`${jenis}:${kode}`) ?? null) : null;
+      const [inserted] = await tx
+        .insert(akun)
+        .values({
+          klienId,
+          kode: row.kode,
+          nama: row.nama,
+          tipe: row.tipe,
+          saldoNormal: row.saldoNormal,
+          indukId: row.indukKode ? (idByKode.get(row.indukKode) ?? null) : null,
+          barisNrcId: barisId("nrc", row.barisNrc),
+          barisLrId: barisId("lr", row.barisLr),
+          barisNrcPajakId: barisId("nrc_pajak", row.barisNrcPajak),
+          barisLrPajakId: barisId("lr_pajak", row.barisLrPajak),
+          aktif: true,
+          createdBy: userId,
+          updatedBy: userId,
+        })
+        .returning({ id: akun.id });
+      idByKode.set(row.kode, inserted.id);
+    }
+  });
+
+  return {
+    dibuat: baru.length,
+    dilewati: TEMPLATE_AKUN_GARMEN.length - baru.length,
+  };
 }
