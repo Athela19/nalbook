@@ -1,7 +1,7 @@
 # DESIGN — Standar UI Halaman Daftar (List Page)
 
-Status: **aktif** · Terakhir diperbarui: 22 Desember 2026 (acuan terapan:
-Klien, COA, Tarif, Baris Laporan — bab 7).
+Status: **aktif** · Terakhir diperbarui: 24 Desember 2026 (acuan terapan:
+Klien, Periode Buku, COA, Tarif, Baris Laporan — bab 7).
 
 Standar UI halaman daftar master. Keputusan produk: PRD; kontrak server:
 TRD bab 8.1. Dokumen ini hanya pola antarmuka dan interaksinya.
@@ -138,6 +138,12 @@ Kontrak endpoint/service list: TRD bab 8.1. Yang terlihat dari UI:
 
 Klien (`/klien`) memakai pola toolbar/grid/footer yang sama dengan
 penyesuaian kolomnya sendiri.
+
+Periode Buku (`/periode`, 24 Des 2026) memakai standar yang sama (search,
+"Semua klien", Filter Status, Export, Kolom, Tambah, pagination server)
+dengan pengecualian: **tanpa tombol Import** (belum ada definisi impor
+periode) dan aksi **Saldo awal** dari baris. Periode tidak lagi dikelola
+dari modal di halaman Klien.
 
 Baris Laporan (`/baris-laporan`, 22 Des 2026) memakai standar yang sama
 (search, "Semua klien", Filter Jenis, Export, Kolom, Tambah, pagination)

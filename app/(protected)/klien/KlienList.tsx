@@ -18,7 +18,7 @@ import Button from "@/src/components/ui/Button";
 import ImportModal from "@/src/components/ui/ImportModal";
 import ExportModal from "@/src/components/ui/ExportModal";
 import Modal from "@/src/components/ui/Modal";
-import { IMPORT_DEFINITIONS, parseAngkaId } from "@/src/lib/impor";
+import { IMPORT_DEFINITIONS } from "@/src/lib/impor";
 import DataGrid, {
   gridCellClass,
   gridRowClass,
@@ -33,7 +33,6 @@ import Form from "@/src/components/ui/Form";
 import FormMessage from "@/src/components/ui/FormMessage";
 import { MESSAGES } from "@/src/lib/messages";
 import { SelectDropdown } from "@/src/components/ui/SelectDropdown";
-import { DateField } from "@/src/components/ui/DateField";
 
 interface KlienRow {
   id: string;
@@ -46,13 +45,6 @@ interface KlienRow {
   aktif: boolean;
 }
 
-interface PeriodeRow {
-  id: string;
-  nama: string;
-  tanggalMulai: string;
-  tanggalAkhir: string;
-  status: string;
-}
 
 type ColKey =
   | "nama"
@@ -86,36 +78,15 @@ type SortKey =
   | "industri"
   | "status";
 
-type ModalKind =
-  | "create"
-  | "detail"
-  | "periode-create"
-  | "periode-edit"
-  | "periode-delete"
-  | "saldo-awal"
-  | "edit"
-  | "delete"
-  | "import";
+type ModalKind = "create" | "edit" | "delete" | "import";
 
 const MODAL_TITLES: Record<ModalKind, string> = {
   create: "Tambah klien",
-  detail: "Periode",
-  "periode-create": "Tambah periode",
-  "periode-edit": "Edit Periode",
-  "periode-delete": "Hapus Periode",
-  "saldo-awal": "Saldo awal",
   edit: "Edit Klien",
   delete: "Hapus Klien",
   import: "Import",
 };
 
-interface SaldoAwalRow {
-  akunId: string;
-  kode: string;
-  nama: string;
-  debet: string;
-  kredit: string;
-}
 
 function cellValue(row: KlienRow, key: ColKey): string {
   switch (key) {
@@ -136,14 +107,6 @@ function cellValue(row: KlienRow, key: ColKey): string {
   }
 }
 
-function formatTanggal(iso: string): string {
-  return new Intl.DateTimeFormat("id-ID", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${iso}T00:00:00Z`));
-}
 
 export default function KlienList() {
   const [modalKind, setModalKind] = useState<ModalKind | null>(null);
@@ -184,42 +147,6 @@ export default function KlienList() {
   const [editing, setEditing] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [detailKlien, setDetailKlien] = useState<KlienRow | null>(null);
-  const [detailPeriods, setDetailPeriods] = useState<PeriodeRow[]>([]);
-  const [detailLoading, setDetailLoading] = useState(false);
-  const [detailRefresh, setDetailRefresh] = useState(0);
-  const [periodeError, setPeriodeError] = useState<string | null>(null);
-  const [periodeSubmitting, setPeriodeSubmitting] = useState(false);
-  const [periodeDraft, setPeriodeDraft] = useState({
-    nama: "",
-    tanggalMulai: "",
-    tanggalAkhir: "",
-  });
-  const [selectedPeriodeId, setSelectedPeriodeId] = useState<string | null>(
-    null,
-  );
-  const [selectedPeriodeLabel, setSelectedPeriodeLabel] = useState("");
-  const [periodeDeleteError, setPeriodeDeleteError] = useState<string | null>(
-    null,
-  );
-  const [periodeDeleting, setPeriodeDeleting] = useState(false);
-  const [saldoPeriode, setSaldoPeriode] = useState<PeriodeRow | null>(null);
-  const [saldoBaris, setSaldoBaris] = useState<SaldoAwalRow[]>([]);
-  const [saldoError, setSaldoError] = useState<string | null>(null);
-  const [saldoLoading, setSaldoLoading] = useState(false);
-  const [saldoSaving, setSaldoSaving] = useState(false);
-  const [periodePage, setPeriodePage] = useState(1);
-  const [periodePageSize, setPeriodePageSize] = useState(10);
-  const [periodeSort, setPeriodeSort] = useState<{
-    key: string;
-    dir: "asc" | "desc";
-  }>({ key: "nama", dir: "asc" });
-  const [saldoPage, setSaldoPage] = useState(1);
-  const [saldoPageSize, setSaldoPageSize] = useState(10);
-  const [saldoSort, setSaldoSort] = useState<{
-    key: string;
-    dir: "asc" | "desc";
-  }>({ key: "kode", dir: "asc" });
   const colRef = useRef<HTMLDivElement>(null);
   const filterRef = useRef<HTMLDivElement>(null);
 
@@ -300,37 +227,6 @@ export default function KlienList() {
     refreshKey,
   ]);
 
-  useEffect(() => {
-    if (modalKind !== "detail" || !selectedId) {
-      return;
-    }
-    const controller = new AbortController();
-    async function loadDetail() {
-      setDetailLoading(true);
-      try {
-        const response = await fetch(`/api/klien/${selectedId}`, {
-          signal: controller.signal,
-        });
-        const data = await response.json().catch(() => null);
-        if (!response.ok || !data?.ok) {
-          setModalKind(null);
-          return;
-        }
-        setDetailKlien(data.data.klien);
-        setDetailPeriods(data.data.periods);
-      } catch {
-        if (!controller.signal.aborted) {
-          setModalKind(null);
-        }
-      } finally {
-        if (!controller.signal.aborted) {
-          setDetailLoading(false);
-        }
-      }
-    }
-    void loadDetail();
-    return () => controller.abort();
-  }, [modalKind, selectedId, detailRefresh]);
 
   const visibleColumns = ALL_COLUMNS.filter((c) => !hiddenCols.has(c.key));
   const activeFilterCount = jenisFilter.size + statusFilter.size;
@@ -365,18 +261,6 @@ export default function KlienList() {
     setPage(1);
   }
 
-  function openPeriode(row: KlienRow) {
-    setSelectedId(row.id);
-    setSelectedNama(row.nama);
-    setDetailKlien(null);
-    setDetailPeriods([]);
-    setPeriodeError(null);
-    setPeriodeDraft({ nama: "", tanggalMulai: "", tanggalAkhir: "" });
-    setPeriodePage(1);
-    setPeriodePageSize(10);
-    setPeriodeSort({ key: "nama", dir: "asc" });
-    setModalKind("detail");
-  }
 
   function openEdit(row: KlienRow) {
     setSelectedId(row.id);
@@ -529,458 +413,16 @@ export default function KlienList() {
     }
   }
 
-  async function onSubmitPeriode(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!selectedId) {
-      return;
-    }
-    setPeriodeError(null);
-    if (
-      !periodeDraft.nama.trim() ||
-      !periodeDraft.tanggalMulai ||
-      !periodeDraft.tanggalAkhir
-    ) {
-      setPeriodeError(MESSAGES.PERIODE_INVALID_DATA);
-      return;
-    }
-    setPeriodeSubmitting(true);
-    try {
-      const response = await fetch(`/api/klien/${selectedId}/periode`, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify(periodeDraft),
-      });
-      const data = await response.json().catch(() => null);
-      if (!response.ok || !data?.ok) {
-        setPeriodeError(data?.message ?? MESSAGES.PERIODE_INVALID_DATA);
-        setPeriodeSubmitting(false);
-        return;
-      }
-      setPeriodeDraft({ nama: "", tanggalMulai: "", tanggalAkhir: "" });
-      setPeriodeSubmitting(false);
-      setDetailRefresh((key) => key + 1);
-      setModalKind("detail");
-    } catch {
-      setPeriodeError(MESSAGES.COMMON_NETWORK_ERROR);
-      setPeriodeSubmitting(false);
-    }
-  }
 
-  function openPeriodeEdit(row: PeriodeRow) {
-    setSelectedPeriodeId(row.id);
-    setPeriodeDraft({
-      nama: row.nama,
-      tanggalMulai: row.tanggalMulai,
-      tanggalAkhir: row.tanggalAkhir,
-    });
-    setPeriodeError(null);
-    setModalKind("periode-edit");
-  }
 
-  function openPeriodeDelete(row: PeriodeRow) {
-    setSelectedPeriodeId(row.id);
-    setSelectedPeriodeLabel(row.nama);
-    setPeriodeDeleteError(null);
-    setModalKind("periode-delete");
-  }
 
-  async function onSubmitPeriodeEdit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!selectedId || !selectedPeriodeId) {
-      return;
-    }
-    setPeriodeError(null);
-    if (
-      !periodeDraft.nama.trim() ||
-      !periodeDraft.tanggalMulai ||
-      !periodeDraft.tanggalAkhir
-    ) {
-      setPeriodeError(MESSAGES.PERIODE_INVALID_DATA);
-      return;
-    }
-    setPeriodeSubmitting(true);
-    try {
-      const response = await fetch(
-        `/api/klien/${selectedId}/periode/${selectedPeriodeId}`,
-        {
-          method: "PUT",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(periodeDraft),
-        },
-      );
-      const data = await response.json().catch(() => null);
-      if (!response.ok || !data?.ok) {
-        setPeriodeError(data?.message ?? MESSAGES.PERIODE_INVALID_DATA);
-        setPeriodeSubmitting(false);
-        return;
-      }
-      setPeriodeSubmitting(false);
-      setDetailRefresh((key) => key + 1);
-      setModalKind("detail");
-    } catch {
-      setPeriodeError(MESSAGES.COMMON_NETWORK_ERROR);
-      setPeriodeSubmitting(false);
-    }
-  }
 
-  function renderPeriodeForm(edit: boolean) {
-    return (
-      <Form onSubmit={edit ? onSubmitPeriodeEdit : onSubmitPeriode}>
-        <TextField
-          label="Nama periode"
-          name="nama"
-          required
-          maxLength={120}
-          placeholder="2026"
-          value={periodeDraft.nama}
-          onChange={(event) =>
-            setPeriodeDraft((prev) => ({
-              ...prev,
-              nama: event.target.value,
-            }))
-          }
-        />
-        <DateField
-          label="Tanggal mulai"
-          name="tanggalMulai"
-          required
-          value={periodeDraft.tanggalMulai}
-          onChange={(event) =>
-            setPeriodeDraft((prev) => ({
-              ...prev,
-              tanggalMulai: event.target.value,
-            }))
-          }
-        />
-        <DateField
-          label="Tanggal akhir"
-          name="tanggalAkhir"
-          required
-          value={periodeDraft.tanggalAkhir}
-          onChange={(event) =>
-            setPeriodeDraft((prev) => ({
-              ...prev,
-              tanggalAkhir: event.target.value,
-            }))
-          }
-        />
-        <div className="flex justify-end gap-2">
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => setModalKind("detail")}
-          >
-            Batal
-          </Button>
-          <Button type="submit" loading={periodeSubmitting}>
-            {edit ? "Simpan" : "Tambah periode"}
-          </Button>
-        </div>
-        {periodeError ? <FormMessage text={periodeError} /> : null}
-      </Form>
-    );
-  }
 
-  async function onConfirmPeriodeDelete() {
-    if (!selectedId || !selectedPeriodeId) {
-      return;
-    }
-    setPeriodeDeleteError(null);
-    setPeriodeDeleting(true);
-    try {
-      const response = await fetch(
-        `/api/klien/${selectedId}/periode/${selectedPeriodeId}`,
-        { method: "DELETE" },
-      );
-      const data = await response.json().catch(() => null);
-      if (!response.ok || !data?.ok) {
-        setPeriodeDeleteError(data?.message ?? MESSAGES.PERIODE_NOT_FOUND);
-        setPeriodeDeleting(false);
-        return;
-      }
-      setPeriodeDeleting(false);
-      setDetailRefresh((key) => key + 1);
-      setModalKind("detail");
-    } catch {
-      setPeriodeDeleteError(MESSAGES.COMMON_NETWORK_ERROR);
-      setPeriodeDeleting(false);
-    }
-  }
 
-  async function openSaldoAwal(periode: PeriodeRow) {
-    if (!selectedId) {
-      return;
-    }
-    setSaldoPeriode(periode);
-    setSaldoBaris([]);
-    setSaldoError(null);
-    setSaldoPage(1);
-    setSaldoPageSize(10);
-    setSaldoSort({ key: "kode", dir: "asc" });
-    setModalKind("saldo-awal");
-    setSaldoLoading(true);
-    try {
-      const response = await fetch(
-        `/api/klien/${selectedId}/periode/${periode.id}/saldo-awal`,
-      );
-      const data = await response.json().catch(() => null);
-      if (!response.ok || !data?.ok) {
-        setSaldoError(data?.message ?? MESSAGES.SALDO_AWAL_INVALID_DATA);
-        setSaldoLoading(false);
-        return;
-      }
-      setSaldoBaris(
-        (data.data.baris as {
-          akunId: string;
-          kode: string;
-          nama: string;
-          debet: string;
-          kredit: string;
-        }[]).map((row) => ({
-          akunId: row.akunId,
-          kode: row.kode,
-          nama: row.nama,
-          debet: Number(row.debet) === 0 ? "" : row.debet,
-          kredit: Number(row.kredit) === 0 ? "" : row.kredit,
-        })),
-      );
-      setSaldoLoading(false);
-    } catch {
-      setSaldoError(MESSAGES.COMMON_NETWORK_ERROR);
-      setSaldoLoading(false);
-    }
-  }
 
-  function hitungTotalSaldo() {
-    let totalDebet = 0;
-    let totalKredit = 0;
-    let valid = true;
-    for (const row of saldoBaris) {
-      for (const [side, text] of [
-        ["debet", row.debet],
-        ["kredit", row.kredit],
-      ] as const) {
-        if (!text.trim()) {
-          continue;
-        }
-        const value = parseAngkaId(text);
-        if (value === null || value < 0) {
-          valid = false;
-          continue;
-        }
-        if (side === "debet") {
-          totalDebet += value;
-        } else {
-          totalKredit += value;
-        }
-      }
-    }
-    return { totalDebet, totalKredit, valid };
-  }
 
-  async function onSubmitSaldoAwal() {
-    if (!selectedId || !saldoPeriode) {
-      return;
-    }
-    setSaldoError(null);
-    const baris: { akunId: string; debet: string; kredit: string }[] = [];
-    for (const row of saldoBaris) {
-      const debet = row.debet.trim() ? parseAngkaId(row.debet) : 0;
-      const kredit = row.kredit.trim() ? parseAngkaId(row.kredit) : 0;
-      if (
-        debet === null ||
-        kredit === null ||
-        debet < 0 ||
-        kredit < 0 ||
-        (debet > 0 && kredit > 0)
-      ) {
-        setSaldoError(MESSAGES.SALDO_AWAL_INVALID_DATA);
-        return;
-      }
-      if (debet > 0 || kredit > 0) {
-        baris.push({
-          akunId: row.akunId,
-          debet: String(debet),
-          kredit: String(kredit),
-        });
-      }
-    }
-    setSaldoSaving(true);
-    try {
-      const response = await fetch(
-        `/api/klien/${selectedId}/periode/${saldoPeriode.id}/saldo-awal`,
-        {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ baris }),
-        },
-      );
-      const data = await response.json().catch(() => null);
-      if (!response.ok || !data?.ok) {
-        setSaldoError(data?.message ?? MESSAGES.SALDO_AWAL_INVALID_DATA);
-        setSaldoSaving(false);
-        return;
-      }
-      setSaldoSaving(false);
-      setModalKind("detail");
-    } catch {
-      setSaldoError(MESSAGES.COMMON_NETWORK_ERROR);
-      setSaldoSaving(false);
-    }
-  }
 
-  const saldoTotal = hitungTotalSaldo();
-  const formatRupiah = (value: number) =>
-    new Intl.NumberFormat("id-ID", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }).format(value);
 
-  function toggleSort(
-    current: { key: string; dir: "asc" | "desc" },
-    setter: (value: { key: string; dir: "asc" | "desc" }) => void,
-    resetPage: (value: number) => void,
-    key: string,
-  ) {
-    setter(
-      current.key === key
-        ? { key, dir: current.dir === "asc" ? "desc" : "asc" }
-        : { key, dir: "asc" },
-    );
-    resetPage(1);
-  }
-
-  function gridFooter(opts: {
-    pageSize: number;
-    setPageSize: (value: number) => void;
-    setPage: (value: number) => void;
-    currentPage: number;
-    totalPages: number;
-    start: number;
-    count: number;
-    total: number;
-    onReload: () => void;
-  }) {
-    return (
-      <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-zinc-600">
-        <div className="flex flex-wrap items-center gap-1">
-          <SelectDropdown
-            label="Baris per halaman"
-            hideLabel
-            value={String(opts.pageSize)}
-            onChange={(event) => {
-              opts.setPageSize(Number(event.target.value));
-              opts.setPage(1);
-            }}
-            options={[
-              { value: "10", label: "10" },
-              { value: "25", label: "25" },
-              { value: "50", label: "50" },
-            ]}
-          />
-          <Button
-            size="icon"
-            variant="secondary"
-            disabled={opts.currentPage <= 1}
-            onClick={() => opts.setPage(1)}
-            ariaLabel="Halaman pertama"
-          >
-            <FiChevronsLeft size={16} />
-          </Button>
-          <Button
-            size="icon"
-            variant="secondary"
-            disabled={opts.currentPage <= 1}
-            onClick={() => opts.setPage(opts.currentPage - 1)}
-            ariaLabel="Halaman sebelumnya"
-          >
-            <FiChevronLeft size={16} />
-          </Button>
-          <span>
-            Halaman {opts.currentPage} dari {opts.totalPages}
-          </span>
-          <Button
-            size="icon"
-            variant="secondary"
-            disabled={opts.currentPage >= opts.totalPages}
-            onClick={() => opts.setPage(opts.currentPage + 1)}
-            ariaLabel="Halaman berikutnya"
-          >
-            <FiChevronRight size={16} />
-          </Button>
-          <Button
-            size="icon"
-            variant="secondary"
-            disabled={opts.currentPage >= opts.totalPages}
-            onClick={() => opts.setPage(opts.totalPages)}
-            ariaLabel="Halaman terakhir"
-          >
-            <FiChevronsRight size={16} />
-          </Button>
-          <Button
-            size="icon"
-            variant="secondary"
-            onClick={opts.onReload}
-            ariaLabel="Muat ulang"
-          >
-            <FiRefreshCw size={14} />
-          </Button>
-        </div>
-        <p>
-          Menampilkan {opts.count === 0 ? 0 : opts.start + 1}–
-          {opts.start + opts.count} dari {opts.total} data
-        </p>
-      </div>
-    );
-  }
-
-  const periodeTerurut = [...detailPeriods].sort((a, b) => {
-    const factor = periodeSort.dir === "asc" ? 1 : -1;
-    if (periodeSort.key === "periode") {
-      return factor * a.tanggalMulai.localeCompare(b.tanggalMulai);
-    }
-    if (periodeSort.key === "status") {
-      return factor * a.status.localeCompare(b.status);
-    }
-    return factor * a.nama.localeCompare(b.nama);
-  });
-  const periodeTotalPages = Math.max(
-    1,
-    Math.ceil(periodeTerurut.length / periodePageSize),
-  );
-  const periodeCurrentPage = Math.min(periodePage, periodeTotalPages);
-  const periodeStart = (periodeCurrentPage - 1) * periodePageSize;
-  const periodeRows = periodeTerurut.slice(
-    periodeStart,
-    periodeStart + periodePageSize,
-  );
-
-  const saldoTerurut = [...saldoBaris].sort((a, b) => {
-    const factor = saldoSort.dir === "asc" ? 1 : -1;
-    if (saldoSort.key === "nama") {
-      return factor * a.nama.localeCompare(b.nama);
-    }
-    if (saldoSort.key === "debet") {
-      return (
-        factor *
-        ((parseAngkaId(a.debet) ?? 0) - (parseAngkaId(b.debet) ?? 0))
-      );
-    }
-    if (saldoSort.key === "kredit") {
-      return (
-        factor *
-        ((parseAngkaId(a.kredit) ?? 0) - (parseAngkaId(b.kredit) ?? 0))
-      );
-    }
-    return factor * a.kode.localeCompare(b.kode);
-  });
-  const saldoTotalPages = Math.max(
-    1,
-    Math.ceil(saldoTerurut.length / saldoPageSize),
-  );
-  const saldoCurrentPage = Math.min(saldoPage, saldoTotalPages);
-  const saldoStart = (saldoCurrentPage - 1) * saldoPageSize;
-  const saldoRows = saldoTerurut.slice(saldoStart, saldoStart + saldoPageSize);
 
   return (
     <>
@@ -1217,20 +659,10 @@ export default function KlienList() {
               {visibleColumns.map((column) => (
                 <td key={column.key} className={gridCellClass}>
                   {column.key === "nama" ? (
-                    <button
-                      type="button"
-                      onClick={() => openPeriode(row)}
-                      className="cursor-pointer font-medium hover:text-primary hover:underline"
-                    >
-                      {row.nama}
-                    </button>
+                    <span className="font-medium">{row.nama}</span>
                   ) : column.key === "aksi" ? (
                     <ActionMenu
                       items={[
-                        {
-                          label: "Periode",
-                          onClick: () => openPeriode(row),
-                        },
                         { label: "Edit", onClick: () => openEdit(row) },
                         {
                           label: row.aktif ? "Nonaktifkan" : "Aktifkan",
@@ -1251,17 +683,14 @@ export default function KlienList() {
       <Modal
         open={modalKind !== null && modalKind !== "import"}
         onClose={() => setModalKind(null)}
-        wide={modalKind === "saldo-awal" || modalKind === "detail"}
         title={
-          modalKind === "detail"
-            ? `Periode ${selectedNama}`
-            : modalKind === "delete"
-              ? selectedKlien?.aktif
-                ? "Nonaktifkan Klien"
-                : "Aktifkan Klien"
-              : modalKind
-                ? MODAL_TITLES[modalKind]
-                : ""
+          modalKind === "delete"
+            ? selectedKlien?.aktif
+              ? "Nonaktifkan Klien"
+              : "Aktifkan Klien"
+            : modalKind
+              ? MODAL_TITLES[modalKind]
+              : ""
         }
       >
         {modalKind === "create" ? (
@@ -1300,236 +729,8 @@ export default function KlienList() {
           </Form>
         ) : null}
 
-        {modalKind === "detail" ? (
-          detailLoading || !detailKlien ? (
-            <div className="min-h-40" />
-          ) : (
-            <div className="flex flex-col gap-6">
-              <div className="flex flex-col gap-3">
-                <DataGrid
-                  tinggiBadan="h-auto"
-                  title="Data Periode"
-                  columns={[
-                    { label: "Nama", sortKey: "nama" },
-                    { label: "Periode", sortKey: "periode" },
-                    { label: "Status", sortKey: "status" },
-                    { label: "Saldo awal" },
-                    { label: "Aksi" },
-                  ]}
-                  sort={periodeSort}
-                  onSort={(key) =>
-                    toggleSort(periodeSort, setPeriodeSort, setPeriodePage, key)
-                  }
-                  footer={gridFooter({
-                    pageSize: periodePageSize,
-                    setPageSize: setPeriodePageSize,
-                    setPage: setPeriodePage,
-                    currentPage: periodeCurrentPage,
-                    totalPages: periodeTotalPages,
-                    start: periodeStart,
-                    count: periodeRows.length,
-                    total: periodeTerurut.length,
-                    onReload: () => {
-                      setPeriodePage(1);
-                      setDetailRefresh((key) => key + 1);
-                    },
-                  })}
-                >
-                  {periodeRows.map((row) => (
-                    <tr key={row.id} className={gridRowClass}>
-                      <td className={`${gridCellClass} font-medium`}>
-                        {row.nama}
-                      </td>
-                      <td className={gridCellClass}>
-                        {formatTanggal(row.tanggalMulai)} s/d{" "}
-                        {formatTanggal(row.tanggalAkhir)}
-                      </td>
-                      <td className={gridCellClass}>{row.status}</td>
-                      <td className={gridCellClass}>
-                        <Button
-                          variant="secondary"
-                          onClick={() => void openSaldoAwal(row)}
-                        >
-                          Saldo awal
-                        </Button>
-                      </td>
-                      <td className={gridCellClass}>
-                        <ActionMenu
-                          items={[
-                            { label: "Edit", onClick: () => openPeriodeEdit(row) },
-                            {
-                              label: "Hapus",
-                              onClick: () => openPeriodeDelete(row),
-                            },
-                          ]}
-                        />
-                      </td>
-                    </tr>
-                  ))}
-                </DataGrid>
-              </div>
 
-              <div className="flex justify-end">
-                <Button
-                  onClick={() => {
-                    setPeriodeError(null);
-                    setPeriodeDraft({
-                      nama: "",
-                      tanggalMulai: "",
-                      tanggalAkhir: "",
-                    });
-                    setModalKind("periode-create");
-                  }}
-                >
-                  Tambah periode
-                </Button>
-              </div>
-            </div>
-          )
-        ) : null}
 
-        {modalKind === "saldo-awal" ? (
-          <div className="flex flex-col gap-4">
-            {saldoLoading ? (
-              <div className="min-h-40" />
-            ) : (
-              <DataGrid
-                wide
-                tinggiBadan="h-auto"
-                title="Saldo Awal"
-                columns={[
-                  { label: "Kode", sortKey: "kode" },
-                  { label: "Nama akun", sortKey: "nama" },
-                  { label: "Debet", sortKey: "debet" },
-                  { label: "Kredit", sortKey: "kredit" },
-                ]}
-                sort={saldoSort}
-                onSort={(key) =>
-                  toggleSort(saldoSort, setSaldoSort, setSaldoPage, key)
-                }
-                footer={
-                  <div className="flex flex-col gap-2">
-                    <p className="text-sm text-zinc-700">
-                      Total debet {formatRupiah(saldoTotal.totalDebet)} · Total
-                      kredit {formatRupiah(saldoTotal.totalKredit)}
-                      {saldoTotal.valid &&
-                      Math.round(saldoTotal.totalDebet * 100) ===
-                        Math.round(saldoTotal.totalKredit * 100)
-                        ? " · Seimbang"
-                        : " · Belum seimbang"}
-                    </p>
-                    {gridFooter({
-                      pageSize: saldoPageSize,
-                      setPageSize: setSaldoPageSize,
-                      setPage: setSaldoPage,
-                      currentPage: saldoCurrentPage,
-                      totalPages: saldoTotalPages,
-                      start: saldoStart,
-                      count: saldoRows.length,
-                      total: saldoTerurut.length,
-                      onReload: () => {
-                        if (saldoPeriode) {
-                          void openSaldoAwal(saldoPeriode);
-                        }
-                      },
-                    })}
-                  </div>
-                }
-              >
-                {saldoRows.map((row) => (
-                  <tr key={row.akunId} className={gridRowClass}>
-                    <td className={gridCellClass}>{row.kode}</td>
-                    <td className={gridCellClass}>{row.nama}</td>
-                    <td className={gridCellClass}>
-                      <input
-                        aria-label={`Debet ${row.kode}`}
-                        className="w-full rounded-md border border-zinc-300 px-3 py-2 text-right font-normal outline-none focus:border-primary"
-                        value={row.debet}
-                        onChange={(event) =>
-                          setSaldoBaris((prev) =>
-                            prev.map((item) =>
-                              item.akunId === row.akunId
-                                ? { ...item, debet: event.target.value }
-                                : item,
-                            ),
-                          )
-                        }
-                      />
-                    </td>
-                    <td className={gridCellClass}>
-                      <input
-                        aria-label={`Kredit ${row.kode}`}
-                        className="w-full rounded-md border border-zinc-300 px-3 py-2 text-right font-normal outline-none focus:border-primary"
-                        value={row.kredit}
-                        onChange={(event) =>
-                          setSaldoBaris((prev) =>
-                            prev.map((item) =>
-                              item.akunId === row.akunId
-                                ? { ...item, kredit: event.target.value }
-                                : item,
-                            ),
-                          )
-                        }
-                      />
-                    </td>
-                  </tr>
-                ))}
-              </DataGrid>
-            )}
-            <div className="flex justify-end">
-              <div className="flex gap-2">
-                <Button
-                  variant="secondary"
-                  onClick={() => setModalKind("detail")}
-                >
-                  Batal
-                </Button>
-                <Button
-                  loading={saldoSaving}
-                  disabled={saldoLoading}
-                  onClick={() => void onSubmitSaldoAwal()}
-                >
-                  Simpan
-                </Button>
-              </div>
-            </div>
-            {saldoError ? <FormMessage text={saldoError} /> : null}
-          </div>
-        ) : null}
-
-        {modalKind === "periode-create" ? renderPeriodeForm(false) : null}
-        {modalKind === "periode-edit" ? renderPeriodeForm(true) : null}
-
-        {modalKind === "periode-delete" ? (
-          <div className="flex flex-col gap-4">
-            <p className="text-sm text-zinc-600">
-              Hapus periode{" "}
-              <span className="font-medium text-zinc-900">
-                {selectedPeriodeLabel}
-              </span>
-              ? Saldo awal periode ini ikut terhapus.
-            </p>
-            {periodeDeleteError ? (
-              <FormMessage text={periodeDeleteError} />
-            ) : null}
-            <div className="flex justify-end gap-2">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => setModalKind("detail")}
-              >
-                Batal
-              </Button>
-              <Button
-                type="button"
-                loading={periodeDeleting}
-                onClick={() => void onConfirmPeriodeDelete()}
-              >
-                Hapus
-              </Button>
-            </div>
-          </div>
-        ) : null}
 
         {modalKind === "edit" ? (
           <Form onSubmit={onEditSubmit}>

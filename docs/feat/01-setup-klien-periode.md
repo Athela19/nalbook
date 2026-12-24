@@ -378,6 +378,33 @@ npm run build
   (disetujui pemilik).
 - Verifikasi (22 Desember 2026): `npm run test` 41 lulus (4 baru: keunikan kode, induk valid, lolos `akunSchema`, bebas data sensitif — tidak ada ≥6 digit/nama rekening/orang di nama, pemetaan Kas/Penjualan/grup), `npm run lint` bersih, `npm run build` hijau; penyalinan ke DB tidak dijalankan terhadap klien seed (menghindari mengubah data seed).
 
+## Periode jadi menu /periode — selesai 24 Desember 2026
+
+- Menu sidebar **Periode Buku** (`/periode`, standar `docs/DESIGN.md` bab 7):
+  toolbar Search → filter klien ("Semua klien") → Filter Status → Export →
+  Kolom → Tambah; DataGrid server (Nama, Klien, Periode, Status, Aksi).
+  Tanpa Import (belum ada definisi impor periode).
+- Pengelolaan periode **dihapus dari halaman Klien** (modal Periode, tambah/
+  edit/hapus, dan editor saldo awal di `KlienList.tsx` dihapus total); saldo
+  awal kini aksi baris **Saldo awal** di menu Periode, dalam modal berisi
+  tabel biasa scrollable (header tabel & tombol Simpan sticky, tanpa
+  pagination). Form tambah memilih
+  klien (default dari filter bila satu klien terpilih); edit tidak mengubah
+  klien.
+- Endpoint baru: `GET /api/periode` (`listPeriodeFiltered` di
+  `src/server/klien/service.ts`: lintas-klien, `q` nama periode/klien, filter
+  status, sort `nama|klien|mulai|status`); tanpa filter klien hanya klien
+  aktif yang tampil. Endpoint mutasi lama tidak berubah:
+  `POST /api/klien/[id]/periode`, `PUT|DELETE .../periode/[periodeId]`,
+  `GET|POST .../periode/[periodeId]/saldo-awal`.
+- **Tidak ada perubahan database.** File: `app/(protected)/periode/{page,PeriodeList}.tsx`,
+  `app/api/periode/route.ts`, `src/components/ui/AppSidebar.tsx`;
+  `KlienList.tsx` kehilangan ±810 baris kode periode/saldo.
+- Verifikasi (24 Desember 2026): `npm run test` 41 lulus, `npm run lint`
+  bersih, `npm run build` hijau (route `/periode` & `/api/periode`
+  terdaftar); runtime service read-only ke DB: total 12 periode klien aktif,
+  pencarian `q=2026` + status `draft` benar.
+
 ## Sisa / tindak lanjut
 
 - Modul 01 **selesai** dengan FR-07 ini (langkah 5 tuntas). Penerapan

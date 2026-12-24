@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   FiBook,
+  FiCalendar,
   FiCheckSquare,
   FiCompass,
   FiEye,
@@ -48,6 +49,7 @@ export default function AppSidebar({ user }: { user: SessionUser | null }) {
   const items = [
     { href: "/", label: "Beranda", icon: <FiHome size={18} /> },
     { href: "/klien", label: "Klien", icon: <FiUsers size={18} /> },
+    { href: "/periode", label: "Periode Buku", icon: <FiCalendar size={18} /> },
     { href: "/coa", label: "COA", icon: <FiList size={18} /> },
     {
       href: "/baris-laporan",

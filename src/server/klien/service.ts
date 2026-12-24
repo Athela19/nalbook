@@ -1,4 +1,4 @@
-import { asc, desc, eq, ilike, inArray, notInArray, or, and, type SQL } from "drizzle-orm";
+import { asc, desc, eq, ilike, inArray, notInArray, or, and, sql, type SQL } from "drizzle-orm";
 import { db } from "../db/client";
 import {
   akun,
@@ -70,6 +70,81 @@ export async function listPeriode(klienId: string): Promise<PeriodeBuku[]> {
     .from(periodeBuku)
     .where(eq(periodeBuku.klienId, klienId))
     .orderBy(asc(periodeBuku.tanggalMulai));
+}
+
+export type PeriodeSortKey = "nama" | "klien" | "mulai" | "status";
+
+export interface PeriodeListRow {
+  id: string;
+  klienId: string;
+  klienNama: string | null;
+  nama: string;
+  tanggalMulai: string;
+  tanggalAkhir: string;
+  status: string;
+}
+
+const periodeSortColumns = {
+  nama: periodeBuku.nama,
+  klien: klien.nama,
+  mulai: periodeBuku.tanggalMulai,
+  status: periodeBuku.status,
+} as const;
+
+export async function listPeriodeFiltered(
+  klienFilter: string,
+  params: {
+    q: string;
+    status: string[];
+    sortKey: PeriodeSortKey;
+    dir: "asc" | "desc";
+    page: number;
+    pageSize: number;
+  },
+): Promise<{ rows: PeriodeListRow[]; total: number; page: number; totalPages: number }> {
+  const conditions: SQL[] = [];
+  if (klienFilter) {
+    conditions.push(eq(periodeBuku.klienId, klienFilter));
+  } else {
+    conditions.push(eq(klien.aktif, true));
+  }
+  if (params.q) {
+    const pattern = `%${params.q.replaceAll("\\", "\\\\").replaceAll("%", "\\%").replaceAll("_", "\\_")}%`;
+    const searchCondition = or(ilike(periodeBuku.nama, pattern), ilike(klien.nama, pattern));
+    if (searchCondition) {
+      conditions.push(searchCondition);
+    }
+  }
+  if (params.status.length > 0) {
+    conditions.push(inArray(periodeBuku.status, params.status));
+  }
+  const where = conditions.length > 0 ? and(...conditions) : undefined;
+  const [countRow] = await db
+    .select({ value: sql<number>`count(*)::int` })
+    .from(periodeBuku)
+    .leftJoin(klien, eq(periodeBuku.klienId, klien.id))
+    .where(where);
+  const total = countRow.value;
+  const totalPages = Math.max(1, Math.ceil(total / params.pageSize));
+  const page = Math.min(Math.max(1, params.page), totalPages);
+  const column = periodeSortColumns[params.sortKey];
+  const rows = await db
+    .select({
+      id: periodeBuku.id,
+      klienId: periodeBuku.klienId,
+      klienNama: klien.nama,
+      nama: periodeBuku.nama,
+      tanggalMulai: periodeBuku.tanggalMulai,
+      tanggalAkhir: periodeBuku.tanggalAkhir,
+      status: periodeBuku.status,
+    })
+    .from(periodeBuku)
+    .leftJoin(klien, eq(periodeBuku.klienId, klien.id))
+    .where(where)
+    .orderBy(params.dir === "asc" ? asc(column) : desc(column), asc(periodeBuku.tanggalMulai))
+    .limit(params.pageSize)
+    .offset((page - 1) * params.pageSize);
+  return { rows, total, page, totalPages };
 }
 
 export async function createPeriode(

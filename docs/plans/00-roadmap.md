@@ -9,7 +9,7 @@ Status tiap rencana.
 
 | No | Modul | Acuan PRD | Rilis | Status |
 | --- | --- | --- | --- | --- |
-| 01 | Setup klien, COA, pemetaan & tarif | FR-01…FR-08, FR-AUTH-01…03 | 1 | ✅ Selesai 22 Des 2026 (`docs/feat/00-auth-login.md`, `docs/feat/01-setup-klien-periode.md`) |
+| 01 | Setup klien, COA, pemetaan & tarif | FR-01…FR-08, FR-AUTH-01…03 | 1 | ✅ Selesai 22 Des 2026; periode pindah ke menu `/periode` 24 Des 2026 (`docs/feat/00-auth-login.md`, `docs/feat/01-setup-klien-periode.md`) |
 | 02 | Buku kas & bank | FR-10…FR-17, FR-23 | 1 | Belum dibuat |
 | 03 | Buku penjualan, pembelian, biaya non-mutasi & subledger | FR-18…FR-22 | 1–2 | Belum dibuat |
 | 04 | Neraca lajur & jurnal penyesuaian | FR-30…FR-33, FR-40…FR-43 | 1 | Belum dibuat |
